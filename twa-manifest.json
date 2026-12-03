@@ -1,0 +1,49 @@
+{
+  "packageId": "com.synergyos.digitalhud",
+  "host": "ais-dev-u4amjdajpxxherypt6z4yf-138535737392.europe-west2.run.app",
+  "name": "Synergy System // Digital Mobile Edition",
+  "launcherName": "Synergy System",
+  "display": "standalone",
+  "themeColor": "#02040a",
+  "themeColorDark": "#02040a",
+  "navigationColor": "#02040a",
+  "navigationColorDark": "#02040a",
+  "backgroundColor": "#02040a",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://ais-dev-u4amjdajpxxherypt6z4yf-138535737392.europe-west2.run.app/icon-512.png",
+  "maskableIconUrl": "https://ais-dev-u4amjdajpxxherypt6z4yf-138535737392.europe-west2.run.app/icon-maskable.png",
+  "splashScreenFadeOutDuration": 300,
+  "appVersionName": "12.0.0",
+  "appVersionCode": 12,
+  "shortcuts": [
+    {
+      "name": "System Dashboard",
+      "shortName": "System",
+      "url": "/#dashboard",
+      "icon": "icon.svg"
+    },
+    {
+      "name": "Synergy AI Coach",
+      "shortName": "AI Coach",
+      "url": "/#coach",
+      "icon": "icon.svg"
+    }
+  ],
+  "webManifestUrl": "https://ais-dev-u4amjdajpxxherypt6z4yf-138535737392.europe-west2.run.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": true
+    },
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false
+}

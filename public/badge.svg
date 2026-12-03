@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Monochrome AX logo for Mobile Status Bar (Badge) -->
+  <path d="M256,50 L450,150 L450,362 L256,462 L62,362 L62,150 Z" fill="none" stroke="white" stroke-width="40"/>
+  <text x="256" y="310" font-family="Arial, sans-serif" font-size="180" font-weight="900" fill="white" text-anchor="middle">AX</text>
+</svg>

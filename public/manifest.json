@@ -1,0 +1,44 @@
+{
+  "name": "Daily Goal Synergy",
+  "short_name": "Goal Synergy",
+  "description": "A comprehensive tool for tracking daily progress, financial milestones, and personal development goals.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "background_color": "#05080f",
+  "theme_color": "#f59e0b",
+  "orientation": "any",
+  "categories": ["finance", "productivity", "health", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Property & 30-Yr Mortgage Hub",
+      "short_name": "Property",
+      "description": "Browse 2-3 bed houses with 7-photo galleries and 30-year UK mortgage predictor",
+      "url": "/?tab=property",
+      "icons": [{ "src": "/icon.svg", "sizes": "192x192", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Automatic Car Search & Vault",
+      "short_name": "Mobility",
+      "description": "6-photo automatic car listings and £3,339 cash car vault",
+      "url": "/?tab=mobility",
+      "icons": [{ "src": "/icon.svg", "sizes": "192x192", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Quantitative Charts & Curves",
+      "short_name": "Charts",
+      "description": "30-year UK mortgage amortization curve and 6-vector telemetry",
+      "url": "/?tab=analytics",
+      "icons": [{ "src": "/icon.svg", "sizes": "192x192", "type": "image/svg+xml" }]
+    }
+  ]
+}

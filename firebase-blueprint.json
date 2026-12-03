@@ -1,0 +1,276 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile metadata",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID"
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name"
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile picture URL"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last update"
+        }
+      },
+      "required": ["userId", "email"]
+    },
+    "UserAppState": {
+      "title": "UserAppState",
+      "description": "User progress state across all Synergy System vectors, micro-workouts, checklists, and meal logs",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner user UID"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last update"
+        },
+        "appVersion": {
+          "type": "string",
+          "description": "Synergy System version identifier"
+        },
+        "stateJson": {
+          "type": "string",
+          "description": "Serialized JSON string of full state including micro-workouts and logs",
+          "maxLength": 1000000
+        }
+      },
+      "required": ["userId", "updatedAt", "stateJson"]
+    },
+    "MicroWorkout": {
+      "title": "MicroWorkout",
+      "description": "Individual micro-workout entry logged by the user",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique workout entry ID"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner UID"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "sets": {
+          "type": "number"
+        },
+        "reps": {
+          "type": "number"
+        },
+        "calories": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "userId", "name", "category", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Cross-device notification event",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unread", "read", "dismissed"]
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      },
+      "required": ["title", "body", "createdAt"]
+    },
+    "WeeklySubmission": {
+      "title": "WeeklySubmission",
+      "description": "Weekly submission gate and complete progress snapshot for automated Monday / completion executive report email",
+      "type": "object",
+      "properties": {
+        "weekId": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[0-9]{4}-W[0-9]{2}$"
+        },
+        "monthId": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "ready", "sent"]
+        },
+        "weeklyInputsSubmitted": {
+          "type": "boolean"
+        },
+        "weeklyAuditSubmitted": {
+          "type": "boolean"
+        },
+        "weeklyReflectionSubmitted": {
+          "type": "boolean"
+        },
+        "snapshotJson": {
+          "type": "string",
+          "maxLength": 750000
+        },
+        "commentaryJson": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "sentAt": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "weekId",
+        "monthId",
+        "userId",
+        "status",
+        "weeklyInputsSubmitted",
+        "weeklyAuditSubmitted",
+        "weeklyReflectionSubmitted",
+        "updatedAt"
+      ]
+    },
+    "MonthlySubmission": {
+      "title": "MonthlySubmission",
+      "description": "Monthly submission gate and rolled-up full-month progress snapshot for automated executive report email",
+      "type": "object",
+      "properties": {
+        "monthId": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "ready", "sent"]
+        },
+        "monthlyWealthSubmitted": {
+          "type": "boolean"
+        },
+        "monthlyAuditSubmitted": {
+          "type": "boolean"
+        },
+        "monthlyReportSubmitted": {
+          "type": "boolean"
+        },
+        "snapshotJson": {
+          "type": "string",
+          "maxLength": 750000
+        },
+        "commentaryJson": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "sentAt": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "monthId",
+        "userId",
+        "status",
+        "monthlyWealthSubmitted",
+        "monthlyAuditSubmitted",
+        "monthlyReportSubmitted",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Public profile document for authenticated user"
+    },
+    "/users/{userId}/data/{docId}": {
+      "schema": {
+        "$ref": "#/entities/UserAppState"
+      },
+      "description": "Synchronized app state document containing full progress"
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": {
+        "$ref": "#/entities/MicroWorkout"
+      },
+      "description": "Individual logged workouts collection"
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": {
+        "$ref": "#/entities/Notification"
+      },
+      "description": "Cross-device notification events"
+    },
+    "/users/{userId}/weekly_submissions/{weekId}": {
+      "schema": {
+        "$ref": "#/entities/WeeklySubmission"
+      },
+      "description": "Weekly input, audit, and reflection submission gates and complete progress snapshot"
+    },
+    "/users/{userId}/monthly_submissions/{monthId}": {
+      "schema": {
+        "$ref": "#/entities/MonthlySubmission"
+      },
+      "description": "Monthly wealth, audit, and executive rollup submission gates and complete progress snapshot"
+    }
+  }
+}

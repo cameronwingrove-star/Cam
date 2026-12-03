@@ -1,0 +1,6 @@
+{
+  "name": "Daily Goal Synergy",
+  "description": "A comprehensive tool for tracking daily progress, financial milestones, and personal development goals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
