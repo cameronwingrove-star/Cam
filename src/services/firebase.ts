@@ -178,19 +178,41 @@ async function testConnection() {
 }
 testConnection();
 
+export function getOwnerEmailLock(): string {
+  const raw = (import.meta as any).env?.VITE_OWNER_EMAIL;
+  return typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+}
+
+export function isAuthorizedOwnerEmail(email?: string | null): boolean {
+  const ownerEmail = getOwnerEmailLock();
+  if (!ownerEmail) return true;
+  return Boolean(email && email.trim().toLowerCase() === ownerEmail);
+}
+
 // Authentication helpers with Google Workspace Access Token extraction
 export async function loginWithGoogle(): Promise<User> {
   try {
     isSigningIn = true;
     googleProvider.setCustomParameters({ prompt: 'consent select_account' });
     const result = await signInWithPopup(auth, googleProvider);
+    const user = result.user;
+
+    if (!isAuthorizedOwnerEmail(user.email)) {
+      await fbSignOut(auth);
+      setCachedAccessToken(null);
+      const err: any = new Error(
+        `Access denied for ${user.email || 'this account'}. This workspace is restricted to the configured owner account.`
+      );
+      err.code = 'auth/owner-email-mismatch';
+      throw err;
+    }
+
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (credential?.accessToken) {
       setCachedAccessToken(credential.accessToken);
     }
 
     // Record user profile in Firestore
-    const user = result.user;
     const userDocRef = doc(db, 'users', user.uid);
     await setDoc(
       userDocRef,
@@ -205,8 +227,8 @@ export async function loginWithGoogle(): Promise<User> {
     );
     return user;
   } catch (error: any) {
-    if (error?.code === 'auth/popup-closed-by-user') {
-      console.warn('User closed the sign-in popup.');
+    if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/owner-email-mismatch') {
+      console.warn(error.message || 'Sign-in interrupted.');
       throw error; // Re-throw to be caught by the UI
     }
     handleFirestoreError(error, OperationType.WRITE, 'users/login');

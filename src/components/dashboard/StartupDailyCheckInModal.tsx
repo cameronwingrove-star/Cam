@@ -975,7 +975,7 @@ export const StartupDailyCheckInModal: React.FC<Props> = ({ hook, isOpen, onClos
                       Monzo Flex Monthly Status
                     </span>
                     <span className="text-[10px] text-slate-400">
-                      £{state.personalBills['Monzo Flex'] ?? 0}/mo (£138.47/wk)
+                      £{state.personalBills['Monzo Flex'] ?? 0}/mo (£46.16/wk)
                     </span>
                   </div>
                   <button
@@ -988,13 +988,13 @@ export const StartupDailyCheckInModal: React.FC<Props> = ({ hook, isOpen, onClos
                     }`}
                   >
                     {state.monzoFlexClearedThisMonth
-                      ? '✓ Cleared This Month (-£138.47/wk off Bills Pot)'
+                      ? '✓ Cleared This Month (-£46.16/wk off Bills Pot)'
                       : 'Mark Monthly Payment Cleared'}
                   </button>
                   <span className="text-[9px] text-slate-500 block leading-tight">
                     {state.monzoFlexClearedThisMonth
-                      ? `Paid off. Worked out as £138.47/wk taken from Personal Bills Pot (reduced to £${state.pots['Personal Bills Pot']}/wk), boosting Joint Surplus.`
-                      : `When cleared, £138.47/wk (£600/mo) is taken off Personal Bills Pot to fuel House Deposit.`}
+                      ? `Paid off. Worked out as £46.16/wk taken from Personal Bills Pot (reduced to £${state.pots['Personal Bills Pot']}/wk), boosting Joint Surplus.`
+                      : `When cleared, £46.16/wk (£200/mo) is taken off Personal Bills Pot to fuel House Deposit.`}
                   </span>
                 </div>
 

@@ -21,6 +21,9 @@ import {
   Sparkles,
   Play,
   RotateCcw,
+  Bot,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import {
   AppStateHook,
@@ -32,14 +35,12 @@ import { mobileAudio } from '../../services/mobileAudio';
 import { mobileHaptics } from '../../services/mobileHaptics';
 import { useToast } from '../toast/ToastContext';
 import { MicroWorkoutItem, MealCategory } from '../../types';
-import { GeminiChatBot } from '../common/GeminiChatBot';
 import { MotionSensorHub } from '../health/MotionSensorHub';
 import { Footprints, History } from 'lucide-react';
 import { WORKOUT_PROTOCOLS, WorkoutProtocol } from '../../data/workoutProtocols';
 import { WorkoutRunnerModal } from '../health/WorkoutRunnerModal';
 
 import { CircadianHub } from '../health/CircadianHub';
-import { TabTrajectoryAndGuideHub } from '../common/TabTrajectoryAndGuideHub';
 
 interface Props {
   hook: AppStateHook;
@@ -77,6 +78,7 @@ export const HealthTab: React.FC<Props> = ({ hook }) => {
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const shiftWeekDays = getShiftWeekDays(weekOffset, state.workDayOverride, state.dayOverrides);
   const [selectedShiftDateKey, setSelectedShiftDateKey] = useState<string>(todayKey);
+  const [showSevenDayChecks, setShowSevenDayChecks] = useState<boolean>(false);
 
   const selectedDayObj = shiftWeekDays.find((d) => d.dateKey === selectedShiftDateKey);
   const selectedDayOverride: 'auto' | 'work-day' | 'day-off' =
@@ -408,8 +410,8 @@ Hydration: ${(state.waterGlasses * 0.25).toFixed(2)}L (${state.waterGlasses}/10 
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight uppercase flex items-center gap-2">
-            <Heart className="w-6 h-6 text-emerald-400" />
-            Physiology, Daily Shift Vectors & Balanced Nutrition
+            <Heart className="w-6 h-6 text-emerald-400 shrink-0" />
+            <span>Physiology, Daily Shift Vectors & Balanced Nutrition</span>
           </h2>
           <p className="text-xs text-slate-400 font-mono mt-1">
             Daily shift checks for Vector 04 & Vector 05, daily nutrition adherence logs, and Shift Day vs. Day Off diet analysis.
@@ -631,10 +633,14 @@ Hydration: ${(state.waterGlasses * 0.25).toFixed(2)}L (${state.waterGlasses}/10 
         </div>
       </div>
 
-      {/* VECTOR 04 & VECTOR 05 DAILY SHIFT / DAY-OFF TRACKER BAR (ALWAYS VISIBLE AT TOP OF HEALTH TAB) */}
-      <div className="p-4 bg-slate-900/95 border border-slate-800 rounded-2xl space-y-3.5 font-mono text-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
-          <div>
+      {/* VECTOR 04 & VECTOR 05 DAILY SHIFT / DAY-OFF TRACKER BAR (Collapsed by default) */}
+      <div className="bg-slate-900/95 border border-slate-800 rounded-2xl font-mono text-xs overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowSevenDayChecks((v) => !v)}
+          className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-slate-900/60 transition-colors cursor-pointer"
+        >
+          <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span
                 className={`text-[10px] font-black uppercase px-2 py-0.5 rounded border ${
@@ -644,118 +650,129 @@ Hydration: ${(state.waterGlasses * 0.25).toFixed(2)}L (${state.waterGlasses}/10 
                 }`}
               >
                 {selectedDayOverride === 'day-off'
-                  ? `MANUAL OVERRIDE (${selectedDayObj?.dayShort || selectedShiftDateKey}) // DAY-OFF CHECKS`
+                  ? `DAY-OFF CHECKS`
                   : selectedDayOverride === 'work-day'
-                  ? `MANUAL OVERRIDE (${selectedDayObj?.dayShort || selectedShiftDateKey}) // SHIFT CHECKS`
+                  ? `SHIFT CHECKS`
                   : isSelectedShiftDay
-                  ? 'DAILY SHIFT CHECKS // NOT ONE-TIME'
-                  : 'DAILY DAY-OFF CHECKS // NOT ONE-TIME'}
+                  ? '7-DAY SHIFT CHECKS'
+                  : '7-DAY DAY-OFF CHECKS'}
               </span>
-              <span className="text-[11px] font-bold text-white">
-                Vector 04 ({isSelectedShiftDay ? 'Shift Nutrition' : 'Day-Off Nutrition'}) & Vector 05 ({isSelectedShiftDay ? 'Shift Conditioning' : 'Day-Off Recovery'}) System
+              <span className="text-[11px] font-bold text-white truncate">
+                Vector 04 & Vector 05 Weekly Check Strip ({selectedShiftDateKey === todayKey ? 'Today' : selectedShiftDateKey})
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Select any day below to view or override its cycle ({selectedShiftDateKey === todayKey ? 'Today' : selectedDayObj?.dateFormatted || selectedShiftDateKey} is currently {isSelectedShiftDay ? 'SHIFT DAY' : 'DAY OFF'}{selectedDayOverride !== 'auto' ? ' via Manual Override' : ''}).
+            <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+              Expand to inspect or backfill Mon–Sun shift nutrition & conditioning checks.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                mobileAudio.click();
-                setWeekOffset(prev => prev - 1);
-              }}
-              className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors border border-slate-700"
-            >
-              ← Prev Week
-            </button>
-            {weekOffset !== 0 && (
-              <button
-                onClick={() => {
-                  mobileAudio.click();
-                  setWeekOffset(0);
-                }}
-                className="px-2 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 transition-colors border border-cyan-500/40 font-bold"
-              >
-                Current Week
-              </button>
-            )}
-            <button
-              onClick={() => {
-                mobileAudio.click();
-                setWeekOffset(prev => prev + 1);
-              }}
-              className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors border border-slate-700"
-            >
-              Next Week →
-            </button>
-          </div>
-          <span className="text-[10px] text-cyan-300 font-bold">
-            Selected Date: {selectedShiftDateKey === todayKey ? `TODAY (${todayKey})` : selectedShiftDateKey} ({isSelectedShiftDay ? 'SHIFT DAY' : 'DAY OFF'})
-          </span>
-        </div>
+          {showSevenDayChecks ? (
+            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+          )}
+        </button>
 
-        {/* 7-Day Week Selector Strip (Highlighting Mon-Thu Shift Days & Fri-Sun Days Off) */}
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-          {shiftWeekDays.map((d) => {
-            const dayData = state.dailyShiftVectors?.[d.dateKey];
-            const v4Count = dayData
-              ? [dayData.v4_m1, dayData.v4_m2, dayData.v4_m3].filter(Boolean).length
-              : d.isToday
-              ? [state.dietGates.m1, state.dietGates.m2, state.dietGates.m3].filter(Boolean).length
-              : 0;
-            const v5Count = dayData
-              ? [dayData.v5_decomp, dayData.v5_vilpa, dayData.v5_micro].filter(Boolean).length
-              : 0;
-            const isSelected = selectedShiftDateKey === d.dateKey;
+        {showSevenDayChecks && (
+          <div className="px-4 pb-4 pt-2 border-t border-slate-800 space-y-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-800/70">
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    mobileAudio.click();
+                    setWeekOffset(prev => prev - 1);
+                  }}
+                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors border border-slate-700"
+                >
+                  ← Prev Week
+                </button>
+                {weekOffset !== 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      mobileAudio.click();
+                      setWeekOffset(0);
+                    }}
+                    className="px-2 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 transition-colors border border-cyan-500/40 font-bold"
+                  >
+                    Current Week
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    mobileAudio.click();
+                    setWeekOffset(prev => prev + 1);
+                  }}
+                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors border border-slate-700"
+                >
+                  Next Week →
+                </button>
+              </div>
+              <span className="text-[10px] text-cyan-300 font-bold">
+                Selected: {selectedShiftDateKey === todayKey ? `TODAY (${todayKey})` : selectedShiftDateKey} ({isSelectedShiftDay ? 'SHIFT DAY' : 'DAY OFF'})
+              </span>
+            </div>
 
-            return (
-              <button
-                key={d.dateKey}
-                type="button"
-                onClick={() => {
-                  mobileAudio.click();
-                  mobileHaptics.tap();
-                  setSelectedShiftDateKey(d.dateKey);
-                }}
-                className={`p-2.5 rounded-xl border text-left transition-all ${
-                  isSelected
-                    ? 'bg-cyan-500/20 border-cyan-400 text-white shadow-[0_0_12px_rgba(6,182,212,0.25)]'
-                    : d.isShiftDay
-                    ? 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
-                    : 'bg-slate-950/50 border-amber-500/30 text-amber-200 hover:border-amber-400/60'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-black uppercase">
-                    {d.dayShort} {d.isToday ? '★' : ''}
-                  </span>
-                  <span
-                    className={`text-[8px] px-1.5 py-0.5 rounded font-bold ${
-                      d.isShiftDay
-                        ? 'bg-emerald-500/15 text-emerald-300'
-                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+            {/* 7-Day Week Selector Strip (Highlighting Mon-Thu Shift Days & Fri-Sun Days Off) */}
+            <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+              {shiftWeekDays.map((d) => {
+                const dayData = state.dailyShiftVectors?.[d.dateKey];
+                const v4Count = dayData
+                  ? [dayData.v4_m1, dayData.v4_m2, dayData.v4_m3].filter(Boolean).length
+                  : d.isToday
+                  ? [state.dietGates.m1, state.dietGates.m2, state.dietGates.m3].filter(Boolean).length
+                  : 0;
+                const v5Count = dayData
+                  ? [dayData.v5_decomp, dayData.v5_vilpa, dayData.v5_micro].filter(Boolean).length
+                  : 0;
+                const isSelected = selectedShiftDateKey === d.dateKey;
+
+                return (
+                  <button
+                    key={d.dateKey}
+                    type="button"
+                    onClick={() => {
+                      mobileAudio.click();
+                      mobileHaptics.tap();
+                      setSelectedShiftDateKey(d.dateKey);
+                    }}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                      isSelected
+                        ? 'bg-cyan-500/20 border-cyan-400 text-white shadow-[0_0_12px_rgba(6,182,212,0.25)]'
+                        : d.isShiftDay
+                        ? 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                        : 'bg-slate-950/50 border-amber-500/30 text-amber-200 hover:border-amber-400/60'
                     }`}
                   >
-                    {d.isShiftDay ? 'SHIFT' : 'OFF'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-[10px] mt-1">
-                  <span className={v4Count === 3 ? 'text-emerald-400 font-bold' : 'text-slate-400'}>
-                    V4: {v4Count}/3
-                  </span>
-                  <span className={v5Count === 3 ? 'text-rose-400 font-bold' : 'text-slate-400'}>
-                    V5: {v5Count}/3
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[10px] font-black uppercase">
+                        {d.dayShort} {d.isToday ? '★' : ''}
+                      </span>
+                      <span
+                        className={`text-[8px] px-1.5 py-0.5 rounded font-bold ${
+                          d.isShiftDay
+                            ? 'bg-emerald-500/15 text-emerald-300'
+                            : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                        }`}
+                      >
+                        {d.isShiftDay ? 'SHIFT' : 'OFF'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] mt-1">
+                      <span className={v4Count === 3 ? 'text-emerald-400 font-bold' : 'text-slate-400'}>
+                        V4: {v4Count}/3
+                      </span>
+                      <span className={v5Count === 3 ? 'text-rose-400 font-bold' : 'text-slate-400'}>
+                        V5: {v5Count}/3
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
 
-        {/* Daily Checkboxes for the Selected Shift / Day-Off Day */}
-        {(() => {
-          return (
+            {/* Daily Checkboxes for the Selected Shift / Day-Off Day */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
               <div className="p-3 bg-slate-950 rounded-xl border border-emerald-500/30 space-y-2">
                 <div className="flex items-center justify-between">
@@ -883,7 +900,7 @@ Hydration: ${(state.waterGlasses * 0.25).toFixed(2)}L (${state.waterGlasses}/10 
                     <button
                       type="button"
                       onClick={() => setActiveWorkoutProtocol(WORKOUT_PROTOCOLS['v5-decomp'])}
-                      className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-[10px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
+                      className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-[10px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-sm"
                       title="Start step-by-step guided spinal decompression"
                     >
                       <Play className="w-2.5 h-2.5 fill-current" />
@@ -914,7 +931,7 @@ Hydration: ${(state.waterGlasses * 0.25).toFixed(2)}L (${state.waterGlasses}/10 
                     <button
                       type="button"
                       onClick={() => setActiveWorkoutProtocol(WORKOUT_PROTOCOLS['v5-vilpa'])}
-                      className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-[10px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
+                      className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-[10px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-sm"
                       title="Start step-by-step guided stair intervals"
                     >
                       <Play className="w-2.5 h-2.5 fill-current" />
@@ -945,7 +962,7 @@ Hydration: ${(state.waterGlasses * 0.25).toFixed(2)}L (${state.waterGlasses}/10 
                     <button
                       type="button"
                       onClick={() => setActiveWorkoutProtocol(WORKOUT_PROTOCOLS['v5-micro'])}
-                      className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-[10px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
+                      className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-[10px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-sm"
                       title="Start step-by-step guided micro-workout"
                     >
                       <Play className="w-2.5 h-2.5 fill-current" />
@@ -955,26 +972,38 @@ Hydration: ${(state.waterGlasses * 0.25).toFixed(2)}L (${state.waterGlasses}/10 
                 </div>
               </div>
             </div>
-          );
-        })()}
+          </div>
+        )}
       </div>
 
       {/* SUBTAB 2: SHIFT NUTRITION, DAILY GATES & BALANCED DIET ANALYZER */}
       {activeSubTab === 'nutrition' && (
         <div className="space-y-5 animate-fade-in">
-          {/* ADVANCED NUTRITION ANALYSIS BOT */}
-          <div className="hud-panel rounded-2xl p-5 border-t-4 border-t-purple-500">
-            <GeminiChatBot 
-              contextData={{ 
-                allMeals: state.mealLogs, 
-                dietGates: state.dietGates,
-                waterGlasses: state.waterGlasses,
-                dailyNutritionLogs: state.dailyNutritionLogs
-              }} 
-              title="Nutritional Forensic AI"
-              activeTab="health"
-              activeSubTab={activeSubTab}
-            />
+          {/* LINK TO CENTRAL AI COACH FOR NUTRITION REVIEW */}
+          <div className="hud-panel rounded-2xl p-4 border-t-4 border-t-purple-500 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Bot className="w-5 h-5 text-purple-400 shrink-0" />
+              <div className="min-w-0">
+                <h3 className="text-xs font-bold text-white uppercase font-mono">
+                  Nutritional Forensic Review
+                </h3>
+                <p className="text-[11px] text-slate-400 font-mono">
+                  Analyze your logged meals, hydration ({state.waterGlasses} glasses), and shift nutrition gates with the AI Coach.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                sendToCoach(
+                  `Analyze my shift nutrition & hydration today (${state.waterGlasses} glasses of water, ${state.mealLogs?.length || 0} logged meals) and suggest practical improvements for night-shift recovery.`
+                )
+              }
+              className="px-3.5 py-2 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/50 text-purple-200 text-xs font-mono font-bold rounded-xl flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <Bot className="w-3.5 h-3.5 shrink-0" />
+              <span>Ask AI Coach</span>
+            </button>
           </div>
 
           {/* Daily Shift Adherence Gates - Logged Daily */}
@@ -2083,7 +2112,7 @@ Hydration: ${(state.waterGlasses * 0.25).toFixed(2)}L (${state.waterGlasses}/10 
                 </span>
               </div>
               <p className="text-[11px] font-mono text-slate-400">
-                Pushes immediate alert if May 2027 Mortgage AIP milestone or Monzo Flex £600 payment passes deadline.
+                Pushes immediate alert if May 2027 Mortgage AIP milestone or Monzo Flex £200 payment passes deadline.
               </p>
             </div>
 
@@ -2133,8 +2162,6 @@ Hydration: ${(state.waterGlasses * 0.25).toFixed(2)}L (${state.waterGlasses}/10 
         isOpen={Boolean(activeWorkoutProtocol)}
         onClose={() => setActiveWorkoutProtocol(null)}
       />
-      {/* Detailed Tab Operational Explainer & Multi-Goal Trajectory Charts */}
-      <TabTrajectoryAndGuideHub tab="health" hook={hook} />
     </div>
   );
 };

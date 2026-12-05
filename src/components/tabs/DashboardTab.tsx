@@ -26,6 +26,10 @@ import {
   Bot,
   X,
   Play,
+  ChevronDown,
+  ChevronUp,
+  Droplets,
+  PoundSterling,
 } from 'lucide-react';
 import {
   AppStateHook,
@@ -36,17 +40,13 @@ import { mobileAudio } from '../../services/mobileAudio';
 import { mobileHaptics } from '../../services/mobileHaptics';
 import { mobileNotifications } from '../../services/mobileNotifications';
 import { useToast } from '../toast/ToastContext';
-import { MobileWidgets } from '../mobile/MobileWidgets';
 import { StageUpdateFinancialsHub } from '../dashboard/StageUpdateFinancialsHub';
 import { DailyGoalProgressLogger } from '../dashboard/DailyGoalProgressLogger';
 import { ScheduledTasksAndAlarmsHub } from '../dashboard/ScheduledTasksAndAlarmsHub';
 import { DriftIndicatorWidget } from '../dashboard/DriftIndicatorWidget';
-import { PensionForecastCard } from '../finance/PensionForecastCard';
-import { TabletExecutiveSuite } from '../tablet/TabletExecutiveSuite';
 import { LifecycleStageId, TabId } from '../../types';
 import { WORKOUT_PROTOCOLS, WorkoutProtocol } from '../../data/workoutProtocols';
 import { WorkoutRunnerModal } from '../health/WorkoutRunnerModal';
-import { TabTrajectoryAndGuideHub } from '../common/TabTrajectoryAndGuideHub';
 
 interface StageDef {
   id: LifecycleStageId;
@@ -67,9 +67,9 @@ const STAGE_DEFINITIONS: StageDef[] = [
     stepNum: 1,
     label: 'Stage 1: Pre-House & Pre-Car',
     shortTitle: 'Stage 1 · Pre-House & Car',
-    desc: 'Build £10k–£15k deposit baseline, pass Bedford theory & log 20–30 practical hrs, complete 1p/4p Car Vault, clear £600 Monzo Flex.',
-    unlockedFeatureTitle: '1p/4p Car Vault Simulator & DVSA Readiness System',
-    unlockedFeatureDesc: 'Automated £3,339 cash vehicle accumulator & Monzo Flex burndown tracker.',
+    desc: 'Build £10k–£15k deposit baseline, pass Bedford theory & log 20–30 practical hrs, complete £3,000 Car Vault, clear £200 Monzo Flex.',
+    unlockedFeatureTitle: 'Car Vault Simulator & DVSA Readiness System',
+    unlockedFeatureDesc: 'Automated £3,000 cash vehicle accumulator & Monzo Flex burndown tracker.',
     unlockedFeatureTab: 'driving',
     autoSyncSummary: 'Completing Stage 1 auto-logs Theory & Practical Passed, 30 Driving Hrs, Car Vault 100% Cash Car Acquired, and evolves Travel Pot ➔ Car Running Costs.',
     completeButtonLabel: 'Complete Stage 1 (Car Sorted) → Unlock Stage 2',
@@ -136,6 +136,8 @@ export const DashboardTab: React.FC<Props> = ({ hook }) => {
     runNotificationEvaluation,
     incrementVilpa,
     logWater,
+    updateHouseDepositBreakdown,
+    updateDrivingHours,
     pensionCalculations,
   } = hook;
   const toast = useToast();
@@ -152,8 +154,9 @@ export const DashboardTab: React.FC<Props> = ({ hook }) => {
   const [onlyStageRelevant, setOnlyStageRelevant] = useState<boolean>(true);
   const [showStageUpdateHub, setShowStageUpdateHub] = useState<boolean>(false);
   const [showDailyLogger, setShowDailyLogger] = useState<boolean>(false);
-  const [showTasksAndAlarms, setShowTasksAndAlarms] = useState<boolean>(true);
-  const [showTelemetryWidgets, setShowTelemetryWidgets] = useState<boolean>(false);
+  const [showTasksAndAlarms, setShowTasksAndAlarms] = useState<boolean>(false);
+  const [showDailySync, setShowDailySync] = useState<boolean>(false);
+  const [showLifecycleRoadmap, setShowLifecycleRoadmap] = useState<boolean>(false);
   const [activeWorkoutProtocol, setActiveWorkoutProtocol] = useState<WorkoutProtocol | null>(null);
 
   // Automatically expand relevant dashboard panels when a system tray notification deep-links here
@@ -253,8 +256,94 @@ export const DashboardTab: React.FC<Props> = ({ hook }) => {
   const g5Completed = [todayShiftCheck.v5_decomp, todayShiftCheck.v5_vilpa, todayShiftCheck.v5_micro].filter(Boolean).length;
   const g6Completed = countChecked(state.goalsChecklists.g6);
 
+  const handleQuickDeposit50 = () => {
+    const bd = state.houseDepositBreakdown || {
+      myLifetimeIsa: 0,
+      husbandLifetimeIsa: 0,
+      myCashIsa: state.depositCapital || 0,
+    };
+    updateHouseDepositBreakdown(
+      bd.myLifetimeIsa || 0,
+      bd.husbandLifetimeIsa || 0,
+      (bd.myCashIsa || 0) + 50
+    );
+    toast.success('+£50 Deposit Logged', `House deposit updated to £${(state.depositCapital + 50).toLocaleString()}.`);
+  };
+
   return (
-    <div className="flex-1 overflow-y-auto custom-scrollbar space-y-5 pb-8 animate-fade-in">
+    <div className="flex-1 space-y-5 pb-8 animate-fade-in">
+      {/* 5-Second Quick-Log Bar */}
+      <div className="p-3.5 bg-slate-900/90 border border-slate-800 rounded-2xl space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+            <Zap className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            5-Second Quick-Log
+          </span>
+          <span className="text-[11px] text-slate-400 font-mono">
+            £{state.depositCapital.toLocaleString()} · {state.driving.hoursLogged}h · {state.waterGlasses} water · {state.vilpaCount} VILPA
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+          <button
+            type="button"
+            onClick={handleQuickDeposit50}
+            className="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <PoundSterling className="w-3.5 h-3.5 shrink-0" />
+            <span>+£50 Deposit</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              updateDrivingHours(1);
+              toast.success('+1 Driving Hr', `Logged ${state.driving.hoursLogged + 1} / 30 hrs.`);
+            }}
+            className="px-3 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-300 flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <Car className="w-3.5 h-3.5 shrink-0" />
+            <span>+1 Driving Hr</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              logWater(1);
+              toast.info('+1 Water', `${((state.waterGlasses + 1) * 0.25).toFixed(2)}L logged today.`);
+            }}
+            className="px-3 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <Droplets className="w-3.5 h-3.5 shrink-0" />
+            <span>+1 Water</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              incrementVilpa(e);
+              toast.success('+1 VILPA', `${state.vilpaCount + 1} stair flights logged today.`);
+            }}
+            className="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+            <span>+1 VILPA</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              mobileAudio.click();
+              mobileHaptics.tap();
+              setActiveTab('health');
+            }}
+            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <Apple className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>Log Meal →</span>
+          </button>
+        </div>
+      </div>
+
       {/* ADDED: Neural Priority Hub */}
       <div className="p-4 bg-slate-900 border-2 border-amber-500/30 rounded-2xl space-y-3">
         <h3 className="font-bold text-amber-400 uppercase text-xs tracking-wider flex items-center gap-2">
@@ -444,38 +533,15 @@ export const DashboardTab: React.FC<Props> = ({ hook }) => {
           </button>
 
           <button
-            onClick={() => {
-              mobileAudio.click();
-              mobileHaptics.tap();
-              setShowTelemetryWidgets((prev) => !prev);
-            }}
-            className={`px-2.5 py-1.5 rounded-xl border font-bold flex items-center gap-1 transition-all ${
-              showTelemetryWidgets
-                ? 'bg-purple-500/20 border-purple-400 text-purple-300'
-                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-            }`}
-            title="Toggle Shift & Elevation Telemetry Widgets"
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            <span>Widgets</span>
-          </button>
-
-          <button
             onClick={handleEvaluateAlerts}
             className="px-2.5 py-1.5 rounded-xl bg-slate-950 hover:bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold flex items-center gap-1 transition-all"
             title="Run Push Alerts Check"
           >
-            <Bell className="w-3.5 h-3.5 text-amber-400" />
+            <Bell className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span className="hidden sm:inline">Alerts</span>
           </button>
         </div>
       </div>
-
-      {/* Interactive Trajectory & Detailed Logic Guide Hub */}
-      <TabTrajectoryAndGuideHub tab="dashboard" hook={hook} />
-
-      {/* Tablet Pro Executive System Suite (Tablet Mode) */}
-      <TabletExecutiveSuite hook={hook} />
 
       {/* Proactive Drift Indicator */}
       <DriftIndicatorWidget appState={state} />
@@ -498,204 +564,208 @@ export const DashboardTab: React.FC<Props> = ({ hook }) => {
             </strong>
             <p className="text-slate-300">
               {sla.isAipOverdue && '• Mortgage AIP requires immediate broker review for May 2027 milestone. '}
-              {sla.isMonzoOverdue && '• Monzo Flex £600 installment requires settlement before month end.'}
+              {sla.isMonzoOverdue && '• Monzo Flex £200 installment requires settlement before month end.'}
             </p>
           </div>
         </div>
       )}
 
-      {/* Persistent Daily System Synchronisation Hub (Requested: Nutrition, Exercise, Water ongoing prompts) */}
+      {/* Collapsible Daily System Synchronisation Hub (collapsed by default) */}
       <div
         id="dashboard-System-sync-hub"
-        className="p-4 bg-slate-900/90 border-2 border-emerald-500/40 rounded-2xl space-y-4 font-mono shadow-[0_0_20px_rgba(16,185,129,0.15)] animate-in fade-in slide-in-from-top-4 duration-500"
+        className="bg-slate-900/90 border border-emerald-500/35 rounded-2xl font-mono overflow-hidden"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400">
-              <Zap className="w-5 h-5" />
+        <button
+          type="button"
+          onClick={() => setShowDailySync((prev) => !prev)}
+          className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-400 shrink-0">
+              <Zap className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm font-black text-white uppercase tracking-tight">Daily System Synchronisation</h3>
-                <span
-                  className={`text-[9px] font-black uppercase px-2 py-0.5 rounded border ${
-                    isWorkingToday
-                      ? 'bg-purple-500/20 text-purple-300 border-purple-500/40'
-                      : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                  }`}
-                >
-                  {state.workDayOverride === 'day-off'
-                    ? '☀️ MANUAL OVERRIDE: DAY OFF CYCLE'
-                    : state.workDayOverride === 'work-day'
-                    ? '🌙 MANUAL OVERRIDE: NIGHT SHIFT CYCLE'
-                    : isWorkingToday
-                    ? '🌙 AUTO: NIGHT SHIFT DAY'
-                    : '☀️ AUTO: DAY OFF'}
+                <h3 className="text-sm font-bold text-white uppercase tracking-tight">Daily System Sync</h3>
+                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/20">
+                  {Math.round(((g4Completed + g5Completed + (state.waterGlasses >= 10 ? 1 : 0)) / 7) * 100)}% synced
                 </span>
               </div>
-              <p className="text-[10px] text-slate-400">
-                Ongoing logs for {todayKey} ({isWorkingToday ? 'Shift Nutrition & VILPA Checks' : 'Day-Off Balanced Nutrition & Recovery Checks'}).
+              <p className="text-[11px] text-slate-400 truncate">
+                {isWorkingToday ? 'Night Shift Cycle' : 'Day-Off Cycle'} · Nutrition, hydration & conditioning checks
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[10px]">
-              <button
-                type="button"
-                onClick={() => {
-                  hook.setWorkDayOverride('work-day', todayKey);
-                  toast.success(
-                    'Today Set to Night Shift Cycle',
-                    `Switched today (${todayKey}) & its Vector 4/5 daily checks to Night Shift mode (rest of week unchanged).`
-                  );
-                }}
-                className={`px-2 py-1 rounded-lg font-bold transition-all ${
-                  (state.dayOverrides?.[todayKey] || state.workDayOverride) === 'work-day'
-                    ? 'bg-purple-500/25 text-purple-300 border border-purple-500/40'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Shift Day
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  hook.setWorkDayOverride('day-off', todayKey);
-                  toast.success(
-                    'Today Set to Day-Off Cycle',
-                    `Switched today (${todayKey}) & its Vector 4/5 daily checks to Day-Off mode (rest of week unchanged).`
-                  );
-                }}
-                className={`px-2 py-1 rounded-lg font-bold transition-all ${
-                  (state.dayOverrides?.[todayKey] || state.workDayOverride) === 'day-off'
-                    ? 'bg-amber-500/25 text-amber-300 border border-amber-500/40'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Day Off
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  hook.setWorkDayOverride('auto', todayKey);
-                  toast.info(
-                    'Today Set to Auto Calendar',
-                    'Following automatic calendar schedule for today.'
-                  );
-                }}
-                className={`px-2 py-1 rounded-lg font-bold transition-all ${
-                  !state.dayOverrides?.[todayKey] && (!state.workDayOverride || state.workDayOverride === 'auto')
-                    ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Auto
-              </button>
-            </div>
-            <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-500/20">
-              {Math.round((g4Completed + g5Completed + (state.waterGlasses >= 10 ? 1 : 0)) / 7 * 100)}% SYNCED
-            </span>
-          </div>
-        </div>
+          {showDailySync ? (
+            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+          )}
+        </button>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Nutrition Prompt */}
-          <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-emerald-400 uppercase flex items-center gap-1.5">
-                <Apple className="w-3.5 h-3.5" />
-                Nutrition Capture
+        {showDailySync && (
+          <div className="px-4 pb-4 space-y-4 border-t border-slate-800 pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span
+                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${
+                  isWorkingToday
+                    ? 'bg-purple-500/20 text-purple-300 border-purple-500/40'
+                    : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                }`}
+              >
+                {state.workDayOverride === 'day-off'
+                  ? '☀️ Manual Override: Day Off'
+                  : state.workDayOverride === 'work-day'
+                  ? '🌙 Manual Override: Night Shift'
+                  : isWorkingToday
+                  ? '🌙 Auto: Night Shift Day'
+                  : '☀️ Auto: Day Off'}
               </span>
-              <span className="text-[9px] text-slate-500">{state.mealLogs?.filter(m => m.dateKey === todayKey).length} LOGS</span>
+              <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[10px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    hook.setWorkDayOverride('work-day', todayKey);
+                    toast.success('Today Set to Night Shift Cycle', `Updated ${todayKey} checks.`);
+                  }}
+                  className={`px-2 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                    (state.dayOverrides?.[todayKey] || state.workDayOverride) === 'work-day'
+                      ? 'bg-purple-500/25 text-purple-300 border border-purple-500/40'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Shift Day
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    hook.setWorkDayOverride('day-off', todayKey);
+                    toast.success('Today Set to Day-Off Cycle', `Updated ${todayKey} checks.`);
+                  }}
+                  className={`px-2 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                    (state.dayOverrides?.[todayKey] || state.workDayOverride) === 'day-off'
+                      ? 'bg-amber-500/25 text-amber-300 border border-amber-500/40'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Day Off
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    hook.setWorkDayOverride('auto', todayKey);
+                    toast.info('Today Set to Auto Calendar', 'Following automatic schedule.');
+                  }}
+                  className={`px-2 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                    !state.dayOverrides?.[todayKey] && (!state.workDayOverride || state.workDayOverride === 'auto')
+                      ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Auto
+                </button>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <input 
-                type="text"
-                placeholder="What have you eaten?"
-                className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:border-emerald-400 focus:outline-none"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    const val = (e.currentTarget as HTMLInputElement).value;
-                    if (val.trim()) {
-                      hook.logMealEntry(val, 'general', mobileNotifications.isTodayWorkDay(state) ? 'shift-day' : 'day-off');
-                      (e.currentTarget as HTMLInputElement).value = '';
-                      toast.success('Meal Logged', `Recorded "${val}" into daily telemetry.`);
-                    }
-                  }
-                }}
-              />
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {state.mealLogs?.filter(m => m.dateKey === todayKey).slice(0, 2).map((m, i) => (
-                <span key={i} className="text-[9px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800 truncate max-w-full">
-                  {m.entry}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Nutrition Prompt */}
+              <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-emerald-400 uppercase flex items-center gap-1.5">
+                    <Apple className="w-3.5 h-3.5 shrink-0" />
+                    Nutrition Capture
+                  </span>
+                  <span className="text-[9px] text-slate-500">{state.mealLogs?.filter(m => m.dateKey === todayKey).length} LOGS</span>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="What have you eaten?"
+                    className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:border-emerald-400 focus:outline-none"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        const val = (e.currentTarget as HTMLInputElement).value;
+                        if (val.trim()) {
+                          hook.logMealEntry(val, 'general', mobileNotifications.isTodayWorkDay(state) ? 'shift-day' : 'day-off');
+                          (e.currentTarget as HTMLInputElement).value = '';
+                          toast.success('Meal Logged', `Recorded "${val}" into daily telemetry.`);
+                        }
+                      }
+                    }}
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {state.mealLogs?.filter(m => m.dateKey === todayKey).slice(0, 2).map((m, i) => (
+                    <span key={i} className="text-[9px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800 truncate max-w-full">
+                      {m.entry}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Physiology Prompt */}
+              <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 space-y-2.5">
+                <span className="text-[10px] font-bold text-cyan-400 uppercase flex items-center gap-1.5">
+                  <Heart className="w-3.5 h-3.5 shrink-0" />
+                  Physiology Vectors
                 </span>
-              ))}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => hook.logWater(1)}
+                    className="p-2 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 rounded-lg text-left transition-all group cursor-pointer"
+                  >
+                    <span className="text-[9px] text-slate-400 uppercase block mb-0.5">Hydration</span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-white">{(state.waterGlasses * 0.25).toFixed(2)}L</span>
+                      <Plus className="w-3 h-3 text-cyan-400" />
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => hook.incrementVilpa(e)}
+                    className="p-2 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 rounded-lg text-left transition-all group cursor-pointer"
+                  >
+                    <span className="text-[9px] text-slate-400 uppercase block mb-0.5">Stair Flights</span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-white">{state.vilpaCount}</span>
+                      <TrendingUp className="w-3 h-3 text-rose-400" />
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick Check Hub */}
+              <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 space-y-2.5">
+                <span className="text-[10px] font-bold text-purple-400 uppercase flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  Status Sync
+                </span>
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-900 transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={g4Completed === 3}
+                      onChange={() => setActiveTab('health')}
+                      className="digital-check text-emerald-400 scale-90"
+                    />
+                    <span className="text-[10px] text-slate-300">V04: All Nutrition Gates</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-900 transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={g5Completed === 3}
+                      onChange={() => setActiveTab('health')}
+                      className="digital-check text-rose-400 scale-90"
+                    />
+                    <span className="text-[10px] text-slate-300">V05: All Conditioning</span>
+                  </label>
+                </div>
+              </div>
             </div>
           </div>
-
-          {/* Physiology Prompt */}
-          <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 space-y-2.5">
-             <span className="text-[10px] font-bold text-cyan-400 uppercase flex items-center gap-1.5">
-                <Heart className="w-3.5 h-3.5" />
-                Physiology Vectors
-              </span>
-              <div className="grid grid-cols-2 gap-2">
-                <button 
-                  onClick={() => hook.logWater(1)}
-                  className="p-2 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 rounded-lg text-left transition-all group"
-                >
-                  <span className="text-[9px] text-slate-400 uppercase block mb-0.5">Hydration</span>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white">{(state.waterGlasses * 0.25).toFixed(2)}L</span>
-                    <Plus className="w-3 h-3 text-cyan-400 group-hover:scale-125 transition-transform" />
-                  </div>
-                </button>
-                <button 
-                  onClick={(e) => hook.incrementVilpa(e)}
-                  className="p-2 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 rounded-lg text-left transition-all group"
-                >
-                  <span className="text-[9px] text-slate-400 uppercase block mb-0.5">Stair Flights</span>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white">{state.vilpaCount}</span>
-                    <TrendingUp className="w-3 h-3 text-rose-400 group-hover:scale-125 transition-transform" />
-                  </div>
-                </button>
-              </div>
-          </div>
-
-          {/* Quick Check Hub */}
-          <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 space-y-2.5">
-             <span className="text-[10px] font-bold text-purple-400 uppercase flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Status Sync
-              </span>
-              <div className="space-y-1.5">
-                <label className="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-900 transition-colors">
-                  <input 
-                    type="checkbox" 
-                    checked={g4Completed === 3}
-                    onChange={() => setActiveTab('health')}
-                    className="digital-check text-emerald-400 scale-90"
-                  />
-                  <span className="text-[10px] text-slate-300">V04: All Nutrition Gates</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-slate-900 transition-colors">
-                  <input 
-                    type="checkbox" 
-                    checked={g5Completed === 3}
-                    onChange={() => setActiveTab('health')}
-                    className="digital-check text-rose-400 scale-90"
-                  />
-                  <span className="text-[10px] text-slate-300">V05: All Conditioning</span>
-                </label>
-              </div>
-          </div>
-        </div>
+        )}
       </div>
-
-      {/* Collapsible Mobile Digital Widgets */}
-      {showTelemetryWidgets && <MobileWidgets hook={hook} />}
 
       {/* Collapsible Stage Update & Financial Sync Hub */}
       {showStageUpdateHub && (
@@ -709,15 +779,42 @@ export const DashboardTab: React.FC<Props> = ({ hook }) => {
         </div>
       )}
 
-      {/* Designated Push Notifications, Work-Day Alarm Clock & Set Daily/Weekly Tasks Hub */}
-      {showTasksAndAlarms && (
-        <div id="dashboard-tasks-alarms-hub">
-          <ScheduledTasksAndAlarmsHub
-            hook={hook}
-            onClose={() => setShowTasksAndAlarms(false)}
-          />
-        </div>
-      )}
+      {/* Collapsible Tasks & Alarms Accordion (collapsed by default) */}
+      <div
+        id="dashboard-tasks-alarms-hub"
+        className="bg-slate-900/90 border border-slate-800 rounded-2xl font-mono overflow-hidden"
+      >
+        <button
+          type="button"
+          onClick={() => setShowTasksAndAlarms((prev) => !prev)}
+          className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-xl bg-rose-500/15 text-rose-400 shrink-0">
+              <AlarmClock className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-white uppercase tracking-tight">Tasks & Alarms</h3>
+              <p className="text-[11px] text-slate-400 truncate">
+                {(state.scheduledTasks || []).filter((t) => !t.completed).length} pending scheduled tasks & alarms
+              </p>
+            </div>
+          </div>
+          {showTasksAndAlarms ? (
+            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+          )}
+        </button>
+        {showTasksAndAlarms && (
+          <div className="p-3 sm:p-4 border-t border-slate-800">
+            <ScheduledTasksAndAlarmsHub
+              hook={hook}
+              onClose={() => setShowTasksAndAlarms(false)}
+            />
+          </div>
+        )}
+      </div>
 
       {/* System Clearance & Achievements Hub */}
       <div
@@ -789,43 +886,56 @@ export const DashboardTab: React.FC<Props> = ({ hook }) => {
         </div>
       </div>
 
-      {/* Master System Lifecycle Stage Architecture & Unlocked Features */}
-      <div className="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 font-mono">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-2.5">
+      {/* Collapsible Lifecycle Stage Roadmap (collapsed by default) */}
+      <div className="bg-slate-900/95 border border-slate-800 rounded-2xl font-mono overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowLifecycleRoadmap((prev) => !prev)}
+          className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
             <Layers className="w-5 h-5 text-purple-400 shrink-0" />
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-black text-white uppercase tracking-wider">
-                  Lifecycle Stage Roadmap, Full Phase Reset & Unlocks
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                  Lifecycle Stage Roadmap
                 </h3>
                 <span className="text-[10px] text-emerald-400 font-bold">
-                  · Active: {STAGE_DEFINITIONS[currentStageIndex]?.shortTitle}
+                  · {STAGE_DEFINITIONS[currentStageIndex]?.shortTitle}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                Reset or sync to any stage below — resets all 6 pillars, unticks/syncs goals, and resets every tab, Telemetry & Pension to that exact phase.
+              <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                4-stage roadmap, phase unlocks & stage reset controls
               </p>
             </div>
           </div>
+          {showLifecycleRoadmap ? (
+            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+          )}
+        </button>
 
+        {showLifecycleRoadmap && (
+        <div className="p-4 sm:p-5 pt-3 border-t border-slate-800 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleFullResetToMainPhase}
-              className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold flex items-center gap-1.5 transition-all"
+              className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset to Main System Phase (Untick All)</span>
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>Reset to Stage 1</span>
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 mobileAudio.click();
                 mobileHaptics.tap();
                 setOnlyStageRelevant(!onlyStageRelevant);
               }}
-              className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
+              className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                 onlyStageRelevant
                   ? 'bg-purple-500/20 border-purple-400 text-purple-300'
                   : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
@@ -834,7 +944,6 @@ export const DashboardTab: React.FC<Props> = ({ hook }) => {
               {onlyStageRelevant ? '✓ Focused: Current Stage Goals' : 'Showing All Future Steps'}
             </button>
           </div>
-        </div>
 
         {/* 4-Stage Interactive Progression, Tab Transitions & Reset Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -987,14 +1096,16 @@ export const DashboardTab: React.FC<Props> = ({ hook }) => {
               <button
                 type="button"
                 onClick={() => handlePromoteAndSyncStage(STAGE_ORDER[currentStageIndex + 1])}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-[11px] flex items-center gap-1.5 shadow-[0_0_12px_rgba(16,185,129,0.25)]"
+                className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-[11px] flex items-center gap-1.5"
               >
-                <Zap className="w-3.5 h-3.5" />
+                <Zap className="w-3.5 h-3.5 shrink-0" />
                 <span>{STAGE_DEFINITIONS[currentStageIndex].completeButtonLabel}</span>
               </button>
             )}
           </div>
         </div>
+        </div>
+        )}
       </div>
 
       {/* 6 Core Vectors Grid - Broke down into smaller steps */}
@@ -1257,10 +1368,10 @@ export const DashboardTab: React.FC<Props> = ({ hook }) => {
               <input
                 type="checkbox"
                 checked={state.goalsChecklists.g3.s2}
-                onChange={(e) => handleSubstepToggle('g3', 's2', '£3,339 Target Reached', e as unknown as React.MouseEvent)}
+                onChange={(e) => handleSubstepToggle('g3', 's2', `£${(state.carVaultTarget || 3000).toLocaleString()} Target Reached`, e as unknown as React.MouseEvent)}
                 className="digital-check text-cyan-400"
               />
-              <span>2. £3,339 Target Reached</span>
+              <span>2. £{(state.carVaultTarget || 3000).toLocaleString()} Target Reached</span>
             </label>
             <label className="flex items-center gap-3 text-slate-200 cursor-pointer p-1.5 hover:bg-slate-800/60 rounded-lg transition-colors">
               <input
@@ -1684,11 +1795,11 @@ export const DashboardTab: React.FC<Props> = ({ hook }) => {
               <input
                 type="checkbox"
                 checked={state.goalsChecklists.g6.s2}
-                onChange={(e) => handleSubstepToggle('g6', 's2', 'Monzo Flex Cleared (£600)', e as unknown as React.MouseEvent)}
+                onChange={(e) => handleSubstepToggle('g6', 's2', 'Monzo Flex Cleared (£200)', e as unknown as React.MouseEvent)}
                 className="digital-check text-amber-400"
               />
               <span className="flex items-center justify-between w-full">
-                <span>2. Monzo Flex Cleared (£600)</span>
+                <span>2. Monzo Flex Cleared (£200)</span>
                 {sla.isMonzoOverdue && <span className="text-[9px] text-rose-400 font-bold uppercase">DUE 25TH</span>}
               </span>
             </label>
@@ -1730,9 +1841,6 @@ export const DashboardTab: React.FC<Props> = ({ hook }) => {
           </div>
         </div>
       </div>
-
-      {/* Long-Term Pension & S&S ISA Interactive Compound Engine (Editable Contributions) */}
-      <PensionForecastCard hook={hook} />
 
       {/* Interactive Step-by-Step Guided Workout Runner Modal */}
       <WorkoutRunnerModal

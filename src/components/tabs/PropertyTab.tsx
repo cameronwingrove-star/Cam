@@ -23,6 +23,8 @@ import {
   ShieldCheck,
   TrendingDown,
   RefreshCw,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { AppStateHook } from '../../state/useAppState';
 import { useToast } from '../toast/ToastContext';
@@ -75,6 +77,7 @@ export const PropertyTab: React.FC<Props> = ({ hook }) => {
   >('all');
   const [editingViewingId, setEditingViewingId] = useState<string | null>(null);
   const [showAddCustomHouse, setShowAddCustomHouse] = useState<boolean>(false);
+  const [showDepositProjection, setShowDepositProjection] = useState<boolean>(false);
 
   // Interactive 30-Year UK Mortgage Rate & Deposit Predictor + Borrowing Calculator Controls
   const liveRates = state.liveUkMortgageRates || {
@@ -367,12 +370,14 @@ export const PropertyTab: React.FC<Props> = ({ hook }) => {
     <div className="flex-1 overflow-y-auto custom-scrollbar space-y-6 pb-8 animate-fade-in">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
-        <div>
-          <h2 className="text-2xl font-black text-white tracking-tight uppercase flex items-center gap-2">
-            <Home className="w-6 h-6 text-purple-400" />
-            {isDepositSecured
-              ? 'Property, House Search & 30-Yr UK Mortgage Core'
-              : 'Property Deposit & Emergency Shield Core'}
+        <div className="min-w-0">
+          <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight uppercase flex items-center gap-2">
+            <Home className="w-6 h-6 text-purple-400 shrink-0" />
+            <span>
+              {isDepositSecured
+                ? 'House Search, Deposit & UK Mortgage'
+                : 'House Deposit & Emergency Shield'}
+            </span>
           </h2>
           <p className="text-xs text-slate-400 font-mono mt-1">
             {isDepositSecured
@@ -390,15 +395,15 @@ export const PropertyTab: React.FC<Props> = ({ hook }) => {
             <button
               type="button"
               onClick={handleInitiateHouseSearch}
-              className="px-3.5 py-2 rounded-xl font-mono font-black text-xs uppercase flex items-center gap-1.5 transition-all cursor-pointer bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-400 hover:to-cyan-400 text-slate-950 shadow-[0_0_20px_rgba(168,85,247,0.35)]"
+              className="px-3.5 py-2 rounded-xl font-mono font-black text-xs uppercase flex items-center gap-1.5 transition-all cursor-pointer bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-400 hover:to-cyan-400 text-slate-950"
             >
-              <Search className="w-3.5 h-3.5" />
+              <Search className="w-3.5 h-3.5 shrink-0" />
               <span>Initiate House Search ({allHouses.length} Verified Houses)</span>
             </button>
           )}
           {isHouseSecured && (
             <span className="px-3.5 py-2 rounded-xl font-mono font-black text-xs uppercase flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span>House Secured · Homeowner Mode</span>
             </span>
           )}
@@ -415,7 +420,7 @@ export const PropertyTab: React.FC<Props> = ({ hook }) => {
               }}
               className={`px-3.5 py-2 rounded-xl font-mono text-xs font-bold border transition-all cursor-pointer ${
                 showHomeownerHub
-                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-black shadow-[0_0_12px_rgba(16,185,129,0.3)]'
+                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-black'
                   : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white'
               }`}
             >
@@ -425,17 +430,17 @@ export const PropertyTab: React.FC<Props> = ({ hook }) => {
         </div>
       </div>
 
-      {/* Quick In-Page Section Jump Bar (Always Visible) */}
-      <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar pb-1 font-mono text-[10px]">
+      {/* Quick In-Page Section Jump Bar (Wraps cleanly on 390px mobile) */}
+      <div className="flex flex-wrap items-center gap-2 pb-1 font-mono text-[10px]">
         <button
           type="button"
           onClick={() =>
             document.getElementById('property-6step-protocol')?.scrollIntoView({ behavior: 'smooth' })
           }
-          className="px-3 py-1.5 rounded-lg bg-purple-500/20 border border-purple-400/50 text-purple-200 font-bold whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
+          className="px-3 py-1.5 rounded-lg bg-purple-500/20 border border-purple-400/50 text-purple-200 font-bold flex items-center gap-1.5 cursor-pointer text-left"
         >
-          <CheckSquare className="w-3 h-3 text-purple-400" />
-          <span>House Buying Protocol & Milestones ({Object.values(state.houseBuyingSteps).filter(Boolean).length}/6 Checked)</span>
+          <CheckSquare className="w-3 h-3 text-purple-400 shrink-0" />
+          <span>House Protocol ({Object.values(state.houseBuyingSteps).filter(Boolean).length}/6)</span>
         </button>
 
         <button
@@ -443,20 +448,23 @@ export const PropertyTab: React.FC<Props> = ({ hook }) => {
           onClick={() =>
             document.getElementById('property-deposit-cards')?.scrollIntoView({ behavior: 'smooth' })
           }
-          className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
+          className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white flex items-center gap-1.5 cursor-pointer text-left"
         >
-          <PoundSterling className="w-3 h-3 text-emerald-400" />
+          <PoundSterling className="w-3 h-3 text-emerald-400 shrink-0" />
           <span>Deposit & Vaults (£{state.depositCapital.toLocaleString()} / £{(state.depositTarget || 25000).toLocaleString()})</span>
         </button>
 
         <button
           type="button"
-          onClick={() =>
-            document.getElementById('property-deposit-projection')?.scrollIntoView({ behavior: 'smooth' })
-          }
-          className="px-3 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 hover:text-white whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
+          onClick={() => {
+            setShowDepositProjection(true);
+            setTimeout(() => {
+              document.getElementById('property-deposit-projection')?.scrollIntoView({ behavior: 'smooth' });
+            }, 60);
+          }}
+          className="px-3 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 hover:text-white flex items-center gap-1.5 cursor-pointer text-left"
         >
-          <Calculator className="w-3 h-3 text-cyan-400" />
+          <Calculator className="w-3 h-3 text-cyan-400 shrink-0" />
           <span>Deposit Projection ({property.weeksRemaining} Wks)</span>
         </button>
 
@@ -467,28 +475,28 @@ export const PropertyTab: React.FC<Props> = ({ hook }) => {
               onClick={() =>
                 document.getElementById('property-search-results-hub')?.scrollIntoView({ behavior: 'smooth' })
               }
-              className="px-3 py-1.5 rounded-lg bg-purple-500/20 border border-purple-400/50 text-purple-200 font-bold whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-purple-500/20 border border-purple-400/50 text-purple-200 font-bold flex items-center gap-1.5 cursor-pointer text-left"
             >
-              <Search className="w-3 h-3 text-purple-400" />
-              <span>2–3 Bed Houses & 7 Photos ({securedViewingsCount} Secured)</span>
+              <Search className="w-3 h-3 text-purple-400 shrink-0" />
+              <span>2–3 Bed Houses ({securedViewingsCount} Secured)</span>
             </button>
             <button
               type="button"
               onClick={() =>
                 document.getElementById('uk-30yr-mortgage-bar')?.scrollIntoView({ behavior: 'smooth' })
               }
-              className="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:text-white whitespace-nowrap cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:text-white cursor-pointer text-left"
             >
-              30-Yr UK Mortgage Predictor ({selectedUkRatePct}% APR)
+              30-Yr UK Mortgage ({selectedUkRatePct}% APR)
             </button>
             <button
               type="button"
               onClick={() =>
                 document.getElementById('uk-borrowing-calculator')?.scrollIntoView({ behavior: 'smooth' })
               }
-              className="px-3 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-bold whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-bold flex items-center gap-1.5 cursor-pointer text-left"
             >
-              <Calculator className="w-3 h-3 text-cyan-400" />
+              <Calculator className="w-3 h-3 text-cyan-400 shrink-0" />
               <span>UK Borrowing Calculator ({selectedUkRatePct.toFixed(2)}%)</span>
             </button>
           </>
@@ -500,9 +508,9 @@ export const PropertyTab: React.FC<Props> = ({ hook }) => {
             onClick={() =>
               document.getElementById('property-homeowner-hub')?.scrollIntoView({ behavior: 'smooth' })
             }
-            className="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold flex items-center gap-1.5 cursor-pointer text-left"
           >
-            <Home className="w-3 h-3 text-emerald-400" />
+            <Home className="w-3 h-3 text-emerald-400 shrink-0" />
             <span>Secured Home & 30-Yr Mortgage</span>
           </button>
         )}
@@ -2803,44 +2811,65 @@ export const PropertyTab: React.FC<Props> = ({ hook }) => {
       {/* AI Mortgage & Broker Advisory Assistant (Only shown once full deposit is secured) */}
       {isDepositSecured && <AIMortgageAssistant hook={hook} />}
 
-      {/* Dynamic Deposit Projection Engine */}
+      {/* Dynamic Deposit Projection Engine (Collapsible, closed by default) */}
       <div
         id="property-deposit-projection"
-        className="hud-panel rounded-2xl p-6 border-t-4 border-t-cyan-500 space-y-4"
+        className="hud-panel rounded-2xl border-t-4 border-t-cyan-500 overflow-hidden"
       >
-        <div className="flex items-center gap-2">
-          <Calculator className="w-5 h-5 text-cyan-400" />
-          <h3 className="font-bold text-white text-sm uppercase tracking-wider font-mono">
-            Dynamic Deposit Projection Engine
-          </h3>
-        </div>
-        <p className="text-xs text-slate-400 font-mono">
-          Live mathematical extrapolation based on weekly surplus (£
-          {finances.weeklyJointSurplus.toFixed(2)}/wk).
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
-          <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 flex flex-col justify-center">
-            <span className="text-slate-400 block mb-1">Target Capital:</span>
-            <span className="text-white font-bold text-xl">
-              £{property.depositTarget.toLocaleString()}
-            </span>
+        <button
+          type="button"
+          onClick={() => setShowDepositProjection((v) => !v)}
+          className="w-full p-5 flex items-center justify-between gap-3 text-left hover:bg-slate-900/50 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Calculator className="w-5 h-5 text-cyan-400 shrink-0" />
+            <div className="min-w-0">
+              <h3 className="font-bold text-white text-sm uppercase tracking-wider font-mono">
+                Deposit Projection Calculator
+              </h3>
+              <p className="text-[11px] text-slate-400 font-mono truncate">
+                {property.weeksRemaining} wks remaining · Target {property.projectedDate.toUpperCase()} (£{finances.weeklyJointSurplus.toFixed(0)}/wk surplus)
+              </p>
+            </div>
           </div>
+          {showDepositProjection ? (
+            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+          )}
+        </button>
 
-          <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 flex flex-col justify-center">
-            <span className="text-slate-400 block mb-1">Estimated Weeks Remaining:</span>
-            <span className="text-cyan-400 font-bold text-xl digital-text-cyan">
-              {property.weeksRemaining} Weeks
-            </span>
-          </div>
+        {showDepositProjection && (
+          <div className="px-6 pb-6 pt-2 border-t border-slate-800/80 space-y-4">
+            <p className="text-xs text-slate-400 font-mono">
+              Live mathematical extrapolation based on weekly surplus (£
+              {finances.weeklyJointSurplus.toFixed(2)}/wk).
+            </p>
 
-          <div className="p-4 bg-gradient-to-br from-cyan-500/20 to-transparent rounded-xl border border-cyan-500/40 flex flex-col justify-center">
-            <span className="text-cyan-300 font-bold block mb-1">Estimated Target Date:</span>
-            <span className="text-white font-black text-2xl digital-text-cyan">
-              {property.projectedDate.toUpperCase()}
-            </span>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
+              <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 flex flex-col justify-center">
+                <span className="text-slate-400 block mb-1">Target Capital:</span>
+                <span className="text-white font-bold text-xl">
+                  £{property.depositTarget.toLocaleString()}
+                </span>
+              </div>
+
+              <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 flex flex-col justify-center">
+                <span className="text-slate-400 block mb-1">Estimated Weeks Remaining:</span>
+                <span className="text-cyan-400 font-bold text-xl digital-text-cyan">
+                  {property.weeksRemaining} Weeks
+                </span>
+              </div>
+
+              <div className="p-4 bg-gradient-to-br from-cyan-500/20 to-transparent rounded-xl border border-cyan-500/40 flex flex-col justify-center">
+                <span className="text-cyan-300 font-bold block mb-1">Estimated Target Date:</span>
+                <span className="text-white font-black text-2xl digital-text-cyan">
+                  {property.projectedDate.toUpperCase()}
+                </span>
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

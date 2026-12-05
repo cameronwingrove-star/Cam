@@ -50,14 +50,19 @@ try {
 }
 const resendClient = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
-const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || 'BN8hIYvIINxD5K-7NNml_hW_1i7Vjot9eDm_tKpRxPrSdQMgM2VqEDVrMNnWbT9cQthJKrhiSd0htGhpeARGd1M';
-const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || 'JveiDEAKOOZfQ2ELDSUHanSVnq29qQGgX0g_UFuhjT4';
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:cameronwingrove@gmail.com';
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:notifications@localhost';
+const isWebPushConfigured = Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
 
-try {
-  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
-} catch (e) {
-  console.warn('VAPID initialization error:', e);
+if (isWebPushConfigured) {
+  try {
+    webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+  } catch (e) {
+    console.warn('VAPID initialization error:', e);
+  }
+} else {
+  console.info('Web Push VAPID keys not set in environment; background web push disabled.');
 }
 
 const SUBSCRIPTIONS_FILE = path.join(__dirname, '.push_subscriptions.json');
@@ -259,6 +264,9 @@ app.get('/api/system/periodic-check', async (_req: Request, res: Response) => {
 
 // Web Push Public Key endpoint
 app.get('/api/push/vapid-public-key', (_req: Request, res: Response) => {
+  if (!isWebPushConfigured) {
+    return res.status(503).json({ publicKey: '', error: 'Web Push VAPID keys not configured.' });
+  }
   res.json({ publicKey: VAPID_PUBLIC_KEY });
 });
 
@@ -276,6 +284,9 @@ app.post('/api/push/subscribe', (req: Request, res: Response) => {
 
 // Test Web Push endpoint
 app.post('/api/push/send-test', async (req: Request, res: Response) => {
+  if (!isWebPushConfigured) {
+    return res.status(503).json({ success: false, error: 'Web Push VAPID keys not configured.' });
+  }
   const { title = '🚨 Synergy System Push Alert', body = 'Web Push notification delivered successfully even with app closed!' } = req.body;
   let sentCount = 0;
   const payload = JSON.stringify({
@@ -304,7 +315,7 @@ app.post('/api/push/send-test', async (req: Request, res: Response) => {
 const sentPushCooldown = new Map<string, number>();
 
 async function evaluateAndSendBackgroundPush() {
-  if (pushSubscriptions.size === 0) return;
+  if (!isWebPushConfigured || pushSubscriptions.size === 0) return;
   const now = new Date();
   const notificationsToSend = getEndOfPeriodNotifications(now);
 

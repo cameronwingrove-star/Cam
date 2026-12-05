@@ -19,15 +19,21 @@ import {
   calculateUk30YearMortgage,
   UK_MORTGAGE_RATES,
 } from '../../utils/visualGalleryGenerator';
-import { TabTrajectoryAndGuideHub } from '../common/TabTrajectoryAndGuideHub';
 
 Chart.register(...registerables);
-// ... (rest of the file)
-
 
 interface Props {
   hook: AppStateHook;
 }
+
+const COMPARISON_METRICS = [
+  { value: 'deposit', label: '💷 Deposit Capital (£)' },
+  { value: 'steps', label: '👣 Daily Steps' },
+  { value: 'water', label: '💧 Water Intake (Glasses)' },
+  { value: 'energy', label: '⚡ Energy Levels (1-10)' },
+  { value: 'stress', label: '📉 Stress Levels (1-10)' },
+  { value: 'mortgage', label: '🏠 Mortgage Rate (%)' },
+] as const;
 
 const STAGE_LABELS: Record<LifecycleStageId, { short: string; full: string; color: string }> = {
   stage1_pre_house_pre_car: {
@@ -55,18 +61,28 @@ const STAGE_LABELS: Record<LifecycleStageId, { short: string; full: string; colo
 export const AnalyticsTab: React.FC<Props> = ({ hook }) => {
   const { state, finances, property, vault, pensionCalculations, setActiveTab, sendToCoach } = hook;
   const pension = state.pension;
+  const carVaultTarget = state.carVaultTarget || 3000;
   const stageMeta =
     STAGE_LABELS[state.currentLifecycleStage] || STAGE_LABELS.stage1_pre_house_pre_car;
   const isDepositSecured = Boolean(
     state.testingUnlockMode || state.depositCapital >= (state.depositTarget || 25000)
   );
 
-  const [selectedHousePriceForChart, setSelectedHousePriceForChart] = useState<number>(195000);
+  const [selectedHousePriceForChart, setSelectedHousePriceForChart] = useState<number>(
+    state.borrowingCalculatorPropertyPrice || 0
+  );
   const [selectedMortgageRateForChart, setSelectedMortgageRateForChart] = useState<number>(
     UK_MORTGAGE_RATES.ukAverage5YrFixed
   );
-  const [metric1, setMetric1] = useState('depositCapital');
-  const [metric2, setMetric2] = useState('emergencyFund');
+  const [metric1, setMetric1] = useState<string>('deposit');
+  const [metric2, setMetric2] = useState<string>('steps');
+
+  useEffect(() => {
+    const hydratedPrice = state.borrowingCalculatorPropertyPrice || 0;
+    if (selectedHousePriceForChart === 0 && hydratedPrice > 0) {
+      setSelectedHousePriceForChart(hydratedPrice);
+    }
+  }, [state.borrowingCalculatorPropertyPrice, selectedHousePriceForChart]);
 
   const radarRef = useRef<HTMLCanvasElement | null>(null);
   const doughnutRef = useRef<HTMLCanvasElement | null>(null);
@@ -77,7 +93,7 @@ export const AnalyticsTab: React.FC<Props> = ({ hook }) => {
 
   const mortgageCurveData = calculateUk30YearMortgage(
     selectedHousePriceForChart,
-    25000,
+    state.depositTarget || 25000,
     selectedMortgageRateForChart,
     30
   );
@@ -96,7 +112,7 @@ export const AnalyticsTab: React.FC<Props> = ({ hook }) => {
       const g2Pct = state.driving.practicalPassed
         ? 100
         : Math.min(100, (state.driving.hoursLogged / 30) * 70 + (state.driving.theoryPassed ? 30 : 0));
-      const g3Pct = Math.min(100, (vault.actualVaultSaved / 3339.75) * 100);
+      const g3Pct = Math.min(100, (vault.actualVaultSaved / carVaultTarget) * 100);
       const g4Pct =
         ([
           todayShift?.v4_m1 ?? state.dietGates.m1,
@@ -503,116 +519,55 @@ export const AnalyticsTab: React.FC<Props> = ({ hook }) => {
               sendToCoach(
                 isDepositSecured
                   ? `Gemini, please conduct a high-precision forensic audit of my Quantitative Visual Telemetry & 30-Year UK Mortgage Amortization curves:
-• Deposit: £${state.depositCapital.toLocaleString()} / £25,000 (${property.depositPct.toFixed(1)}%)
+• Deposit: £${state.depositCapital.toLocaleString()} / £${(state.depositTarget || 25000).toLocaleString()} (${property.depositPct.toFixed(1)}%)
 • 30-Yr Mortgage: £${mortgageCurveData.monthlyRepayment}/mo at ${selectedMortgageRateForChart}% APR (Price: £${selectedHousePriceForChart.toLocaleString()})
-• Car Vault: £${vault.actualVaultSaved.toFixed(0)} / £3,340
-• Nest Egg: £${pensionCalculations.projectedNestEgg.toLocaleString()} at Age 63
+• Car Vault: £${vault.actualVaultSaved.toFixed(0)} / £${carVaultTarget.toLocaleString()}
+• Nest Egg: £${pensionCalculations.projectedNestEgg.toLocaleString()} at Age ${pension?.targetRetirementAge || 63}
 
 Please evaluate the intersection of my mortgage debt-servicing ratio and long-term wealth velocity.`
                   : `Gemini, please conduct a high-precision forensic audit of my Quantitative Visual Telemetry:
-• Deposit: £${state.depositCapital.toLocaleString()} / £25,000 (${property.depositPct.toFixed(1)}%)
+• Deposit: £${state.depositCapital.toLocaleString()} / £${(state.depositTarget || 25000).toLocaleString()} (${property.depositPct.toFixed(1)}%)
 • Emergency Shield: £${state.emergencyFund || 0} / £3,000
-• Car Vault: £${vault.actualVaultSaved.toFixed(0)} / £3,340
-• Nest Egg: £${pensionCalculations.projectedNestEgg.toLocaleString()} at Age 63
+• Car Vault: £${vault.actualVaultSaved.toFixed(0)} / £${carVaultTarget.toLocaleString()}
+• Nest Egg: £${pensionCalculations.projectedNestEgg.toLocaleString()} at Age ${pension?.targetRetirementAge || 63}
 
 Please evaluate my current capital accumulation velocity and suggest optimizations for the final deposit sprint.`
               )
             }
             className="px-3.5 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/50 text-purple-200 font-bold flex items-center gap-1.5 transition-all cursor-pointer"
           >
-            <Bot className="w-3.5 h-3.5 text-purple-300" />
-            <span>Gemini Quantitative Telemetry Audit</span>
+            <Bot className="w-3.5 h-3.5 text-purple-300 shrink-0" />
+            <span>Ask AI Coach</span>
           </button>
         </div>
       </div>
 
-      {/* AI FULL EXECUTIVE SUMMARY & QUANTITATIVE TELEMETRY REPORT */}
-      <div className="hud-panel rounded-2xl p-5 sm:p-6 border-t-4 border-t-purple-500 space-y-4 bg-gradient-to-br from-purple-950/20 via-slate-950 to-slate-950">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-purple-500/20 border border-purple-500/40 rounded-xl text-purple-300">
-              <Bot className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
-                AI Full Executive Summary & Telemetry Intelligence
-              </h3>
-              <p className="text-[11px] text-slate-400 font-mono">
-                {isDepositSecured
-                  ? 'Comprehensive AI-synthesized narrative report evaluating raw telemetry across wealth accumulation, mortgage amortization, pension compounding, and health vectors.'
-                  : 'Comprehensive AI-synthesized narrative report evaluating raw telemetry across deposit accumulation, DVSA & car vault pacing, pension compounding, and health vectors.'}
-              </p>
-            </div>
-          </div>
-          <span className="px-2.5 py-1 rounded bg-purple-500/15 border border-purple-400/40 text-[10px] font-mono text-purple-300 font-bold">
-            ⚡ LIVE AI NARRATIVE SYNTHESIS
-          </span>
+      {/* REPORTS & AI COACH SHORTCUTS */}
+      <div className="hud-panel rounded-2xl p-4 border-t-2 border-t-purple-500/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono">
+            Narrative Reports & AI Telemetry Debrief
+          </h3>
+          <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+            Full executive narrative reports live in Reports, and live telemetry coaching lives in AI Coach.
+          </p>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
-          <div className="p-4 bg-slate-900/90 rounded-xl border border-slate-800 space-y-2">
-            <span className="font-bold text-cyan-400 uppercase tracking-wide block text-[11px]">
-              1. Wealth & Deposit Trajectory
-            </span>
-            <p className="text-slate-300 text-[11px] leading-relaxed">
-              Your house deposit stands at <strong className="text-white">£{state.depositCapital.toLocaleString()}</strong> ({property.depositPct.toFixed(1)}% of £25,000 target). At current joint surplus of <strong className="text-emerald-400">£{finances.monthlyJointSurplus.toFixed(0)}/mo</strong>, the £25k deposit milestone is projected to be fully achieved on schedule. Emergency fund shield is at <strong className="text-emerald-400">£{state.emergencyFund || 0}</strong> / £3,000.
-            </p>
-          </div>
-
-          <div className="p-4 bg-slate-900/90 rounded-xl border border-slate-800 space-y-2">
-            <span className="font-bold text-emerald-400 uppercase tracking-wide block text-[11px]">
-              {isDepositSecured ? '2. Mortgage & Property Amortization' : '2. Mobility & Car Vault Velocity'}
-            </span>
-            {isDepositSecured ? (
-              <p className="text-slate-300 text-[11px] leading-relaxed">
-                Modeling a <strong className="text-white">£{(selectedHousePriceForChart / 1000).toFixed(1)}k</strong> property with a 30-year UK mortgage at <strong className="text-emerald-400">{selectedMortgageRateForChart}% APR</strong> yields an estimated monthly repayment of <strong className="text-white">£{mortgageCurveData.monthlyRepayment.toLocaleString()}</strong>. Equity builds steadily as principal amortizes, with cumulative interest tracking transparently across the 30-year curve.
-              </p>
-            ) : (
-              <p className="text-slate-300 text-[11px] leading-relaxed">
-                DVSA automatic driving progress stands at <strong className="text-white">{state.driving.hoursLogged} / 30 hrs</strong> logged, while your 365-day 1p/4p Car Vault challenge is at <strong className="text-emerald-400">£{vault.actualVaultSaved.toFixed(2)}</strong> / £3,339.75 (Day {state.vaultDay}/365) toward a 100% debt-free cash vehicle acquisition.
-              </p>
-            )}
-          </div>
-
-          <div className="p-4 bg-slate-900/90 rounded-xl border border-slate-800 space-y-2">
-            <span className="font-bold text-purple-400 uppercase tracking-wide block text-[11px]">
-              3. Retirement Compounding & Health
-            </span>
-            <p className="text-slate-300 text-[11px] leading-relaxed">
-              The two-phase retirement engine projects a compound nest egg of <strong className="text-white">£{pensionCalculations.projectedNestEgg.toLocaleString()}</strong> at Age 63 (assuming 6% annual real growth). Physiological shift telemetry confirms strong adherence across VILPA stair intervals and nutrition gates.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between pt-2">
-          <span className="text-[10px] text-slate-400 font-mono">
-            Synthesized from live database telemetry and financial calculation engines.
-          </span>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() =>
-              sendToCoach(
-                isDepositSecured
-                  ? `Gemini, provide an exhaustive, multi-vector Executive Forensic Audit based on my current telemetry:
-• Wealth/Deposit: £${state.depositCapital.toLocaleString()} / £25k
-• Mortgage Core: £${mortgageCurveData.monthlyRepayment}/mo at ${selectedMortgageRateForChart}%
-• Retirement: £${pensionCalculations.projectedNestEgg.toLocaleString()} at Age 63
-• Health: Shift-day physiology & VILPA adherence
-
-Synthesize a strategic narrative for my next 90 days of execution.`
-                  : `Gemini, provide an exhaustive, multi-vector Executive Forensic Audit based on my current telemetry:
-• Wealth/Deposit: £${state.depositCapital.toLocaleString()} / £25k
-• Mobility: DVSA Stage ${state.driving.hoursLogged}/30h & Car Vault £${vault.actualVaultSaved.toFixed(0)}/£3.3k
-• Retirement: £${pensionCalculations.projectedNestEgg.toLocaleString()} at Age 63
-• Health: Shift-day physiology & VILPA adherence
-
-Synthesize a strategic narrative for my next 90 days of execution.`
-              )
-            }
-            className="px-3.5 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/50 text-purple-200 font-bold flex items-center gap-1.5 transition-all cursor-pointer font-mono text-xs"
+            onClick={() => setActiveTab('reflections')}
+            className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 font-mono font-bold text-xs flex items-center gap-1.5 cursor-pointer"
           >
-            <Bot className="w-3.5 h-3.5 text-purple-300" />
-            <span>Discuss Audit with Gemini Chatbot</span>
+            <span>Open Reports</span>
+            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('coach')}
+            className="px-3 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/50 text-purple-200 font-mono font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+          >
+            <Bot className="w-3.5 h-3.5 shrink-0" />
+            <span>Open AI Coach</span>
           </button>
         </div>
       </div>
@@ -622,38 +577,44 @@ Synthesize a strategic narrative for my next 90 days of execution.`
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div>
             <h3 className="font-bold text-white text-xs uppercase tracking-wider font-mono flex items-center gap-2">
-              <Layers className="w-4 h-4 text-cyan-400" />
-              Advanced Disparate Metrics Comparison Overlay
+              <Layers className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Disparate Metrics Comparison Overlay</span>
             </h3>
             <p className="text-[10px] text-slate-400 font-mono mt-0.5">
-              Select any two disparate telemetry streams to analyze hidden correlations across wealth, health, and shift performance.
+              Compare any two telemetry streams across the last 14 days.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <select 
-              value={metric1} 
-              onChange={(e) => setMetric1(e.target.value)} 
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Primary comparison metric"
+              value={metric1}
+              onChange={(e) => {
+                const next = e.target.value;
+                if (next !== metric2) setMetric1(next);
+              }}
               className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-[10px] font-mono text-cyan-300 focus:border-cyan-500 focus:outline-none"
             >
-              <option value="energy">⚡ Energy Levels (1-10)</option>
-              <option value="stress">📉 Stress Levels (1-10)</option>
-              <option value="steps">👣 Daily Steps</option>
-              <option value="water">💧 Water Intake (Glasses)</option>
-              <option value="deposit">💷 Deposit Capital (£)</option>
-              <option value="mortgage">🏠 Mortgage Rate (%)</option>
+              {COMPARISON_METRICS.map((opt) => (
+                <option key={opt.value} value={opt.value} disabled={opt.value === metric2}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
             <div className="flex items-center text-slate-500 text-[10px] font-mono font-bold">VS</div>
-            <select 
-              value={metric2} 
-              onChange={(e) => setMetric2(e.target.value)} 
+            <select
+              aria-label="Secondary comparison metric"
+              value={metric2}
+              onChange={(e) => {
+                const next = e.target.value;
+                if (next !== metric1) setMetric2(next);
+              }}
               className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-[10px] font-mono text-purple-300 focus:border-purple-500 focus:outline-none"
             >
-              <option value="energy">⚡ Energy Levels (1-10)</option>
-              <option value="stress">📉 Stress Levels (1-10)</option>
-              <option value="steps">👣 Daily Steps</option>
-              <option value="water">💧 Water Intake (Glasses)</option>
-              <option value="deposit">💷 Deposit Capital (£)</option>
-              <option value="mortgage">🏠 Mortgage Rate (%)</option>
+              {COMPARISON_METRICS.map((opt) => (
+                <option key={opt.value} value={opt.value} disabled={opt.value === metric1}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -969,7 +930,7 @@ Synthesize a strategic narrative for my next 90 days of execution.`
         <div className="hud-panel rounded-2xl p-5 flex flex-col border-t-2 border-t-purple-400">
           <div className="flex justify-between items-center mb-3">
             <h3 className="font-bold text-white text-xs uppercase tracking-wider font-mono">
-              02 // £705 Weekly Payday Split
+              02 // Weekly Payday Split{finances.weeklyWage > 0 ? ` (£${finances.weeklyWage.toLocaleString()})` : ''}
             </h3>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/30">
               CASHFLOW
@@ -1010,12 +971,11 @@ Synthesize a strategic narrative for my next 90 days of execution.`
           </div>
         </div>
 
-
         {/* 12-Month Deposit, Shield & Car Vault Trajectory */}
         <div className="hud-panel rounded-2xl p-5 flex flex-col md:col-span-2 border-t-2 border-t-purple-500">
           <div className="flex justify-between items-center mb-3">
             <h3 className="font-bold text-white text-xs uppercase tracking-wider font-mono">
-              05 // 12-Month Deposit (£25k), Emergency Shield (£3k) & Car Vault (£3,339) Curve
+              05 // 12-Month Deposit (£25k), Emergency Shield (£3k) & Car Vault (£{carVaultTarget.toLocaleString()}) Curve
             </h3>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/30">
               PROJECTION
@@ -1025,9 +985,9 @@ Synthesize a strategic narrative for my next 90 days of execution.`
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={Array.from({ length: 12 }, (_, i) => ({
                 month: `M${i + 1}`,
-                deposit: Math.min(25000, Math.round(state.depositCapital + finances.monthlyJointSurplus * (i + 1))),
-                vault: Math.min(3340, Math.round(vault.actualVaultSaved + 278 * (i + 1))),
-                shield: Math.min(3000, Math.round((state.emergencyFund || 1150) + 160 * (i + 1)))
+                deposit: Math.min(state.depositTarget || 25000, Math.round(state.depositCapital + finances.monthlyJointSurplus * (i + 1))),
+                vault: Math.min(carVaultTarget, Math.round(vault.actualVaultSaved + ((state.carVaultPersonalWeekly || 0) * 4.333) * (i + 1))),
+                shield: Math.min(3000, Math.round((state.emergencyFund || 0) + 160 * (i + 1)))
               }))}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
                 <XAxis dataKey="month" stroke="#94a3b8" />
@@ -1035,7 +995,7 @@ Synthesize a strategic narrative for my next 90 days of execution.`
                 <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155' }} />
                 <Legend />
                 <Line type="monotone" dataKey="deposit" stroke="#a855f7" name="House Deposit (£25k Target)" />
-                <Line type="monotone" dataKey="vault" stroke="#fbbf24" name="Car Vault (£3,339 Target)" />
+                <Line type="monotone" dataKey="vault" stroke="#fbbf24" name={`Car Vault (£${carVaultTarget.toLocaleString()} Target)`} />
                 <Line type="monotone" dataKey="shield" stroke="#38bdf8" name="Emergency Shield (£3k Target)" />
                 <Brush dataKey="month" height={30} stroke="#334155" />
               </LineChart>
@@ -1044,19 +1004,19 @@ Synthesize a strategic narrative for my next 90 days of execution.`
         </div>
       </div>
 
-      {/* SECTION 3: AGE 63 RETIREMENT COMPOUNDING CURVE */}
+      {/* SECTION 3: RETIREMENT COMPOUNDING CURVE */}
       <div className="hud-panel rounded-2xl p-5 sm:p-6 flex flex-col border-t-4 border-t-emerald-400 space-y-4">
         <div className="flex flex-wrap justify-between items-center gap-2">
           <div>
             <h3 className="font-black text-white text-sm uppercase tracking-wider font-mono flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-emerald-400" />
-              06 // Retirement Age {pension?.targetRetirementAge || 63} Two-Phase Compounding Curve (Born 6th April 1997)
+              <TrendingUp className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>06 // Retirement Age {pension?.targetRetirementAge || 63} Two-Phase Compounding Curve</span>
             </h3>
             <p className="text-xs text-slate-400 font-mono mt-0.5">
               Compares Phase 1 Baseline (£{pensionCalculations.weeklyPensionCurrent}/wk) vs Post-House Supercharge (£{pensionCalculations.weeklyPensionPostHouse}/wk: £100/wk ISA + 10% You / 5% Employer Match).
             </p>
           </div>
-          <div className="flex items-center gap-3 font-mono text-xs">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
             <span className="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">
               Projected Pot: £{pensionCalculations.projectedNestEgg.toLocaleString()}
             </span>
@@ -1070,130 +1030,151 @@ Synthesize a strategic narrative for my next 90 days of execution.`
         </div>
       </div>
 
-      {/* SECTION 4: QUANTITATIVE 6-VECTOR TELEMETRY & VELOCITY TABLE (HIGH-DENSITY IPAD/DESKTOP System) */}
-      <div className="hud-panel rounded-2xl p-5 sm:p-6 border-t-4 border-t-cyan-400 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span className="text-[10px] font-mono font-black uppercase text-cyan-400">
-              QUANTITATIVE BENCHMARK LEDGER // ZERO DUPLICATION WITH System CHECKLISTS
-            </span>
-            <h3 className="text-base sm:text-lg font-black text-white uppercase tracking-tight">
-              6-Vector Quantitative Velocity, Variance & SLA Horizon Table
-            </h3>
-          </div>
-          <span className="text-[10px] font-mono text-slate-400">
-            Live state synchronized across all devices
-          </span>
-        </div>
+      {/* SECTION 4: QUANTITATIVE 6-VECTOR TELEMETRY & VELOCITY TABLE */}
+      {(() => {
+        const vectorRows = [
+          {
+            vector: 'V01 // Property',
+            color: 'text-purple-300',
+            metric: isDepositSecured
+              ? 'Freehold Deposit + 30-Yr Mortgage'
+              : '£25k House Deposit & £3k Emergency Shield',
+            current: `£${state.depositCapital.toLocaleString()}`,
+            target: `£${(state.depositTarget || 25000).toLocaleString()}`,
+            velocity: `+£${finances.weeklyJointSurplus.toFixed(0)}/wk`,
+            velocityColor: 'text-emerald-400',
+            completion: `${property.depositPct.toFixed(1)}% (${property.projectedDate})`,
+          },
+          {
+            vector: 'V02 // Mobility',
+            color: 'text-cyan-300',
+            metric: 'DVSA Automatic Hours & Test',
+            current: `${state.driving.hoursLogged} Hrs`,
+            target: '30 Hrs + Practical Pass',
+            velocity: '£55/wk Driving Pot',
+            velocityColor: 'text-cyan-400',
+            completion: state.driving.practicalPassed
+              ? '100% PASSED ✓'
+              : `${Math.min(100, Math.round((state.driving.hoursLogged / 30) * 100))}%`,
+          },
+          {
+            vector: 'V03 // Car Vault',
+            color: 'text-amber-300',
+            metric: 'Cash Car Fund',
+            current: `£${vault.actualVaultSaved.toFixed(2)}`,
+            target: `£${carVaultTarget.toLocaleString()} (0% Debt)`,
+            velocity: `Day ${state.vaultDay} / 365`,
+            velocityColor: 'text-amber-400',
+            completion: `${((vault.actualVaultSaved / carVaultTarget) * 100).toFixed(1)}%`,
+          },
+          {
+            vector: 'V04 // Nutrition',
+            color: 'text-emerald-300',
+            metric: '3-Gate Shift Fuel & Hydration',
+            current: `${state.waterGlasses} Glasses (${(state.waterGlasses * 0.25).toFixed(2)}L)`,
+            target: '10 Glasses (2.50L) + 3 Gates',
+            velocity: 'Daily Circadian Gate',
+            velocityColor: 'text-emerald-400',
+            completion: `${Math.min(100, state.waterGlasses * 10)}%`,
+          },
+          {
+            vector: 'V05 // Conditioning',
+            color: 'text-rose-300',
+            metric: 'VILPA Warehouse Stairs & Decomp',
+            current: `${state.vilpaCount} Flights (${(state.vilpaCount * 3.2).toFixed(1)}m)`,
+            target: '12 Flights + 5m Decomp',
+            velocity: 'Shift Interval Protocol',
+            velocityColor: 'text-rose-400',
+            completion: `${Math.min(100, Math.round((state.vilpaCount / 12) * 100))}%`,
+          },
+          {
+            vector: 'V06 // Wealth & Shield',
+            color: 'text-sky-300',
+            metric: 'Emergency Shield + Age 63 Pension',
+            current: `£${(state.emergencyFund || 0).toLocaleString()} Shield · £${pensionCalculations.totalPensionCurrent.toLocaleString()} Pension`,
+            target: `£3k Shield · £${pensionCalculations.projectedNestEgg.toLocaleString()} @ ${pension?.targetRetirementAge || 63}`,
+            velocity: `£${pensionCalculations.activeWeeklyInflow}/wk Inflow`,
+            velocityColor: 'text-sky-400',
+            completion: `${property.emergencyFundPct.toFixed(0)}% Shield`,
+          },
+        ];
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left font-mono text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-slate-800 text-[10px] text-slate-400 uppercase bg-slate-950/60">
-                <th className="py-2.5 px-3">Vector</th>
-                <th className="py-2.5 px-3">Primary Metric</th>
-                <th className="py-2.5 px-3 text-right">Current Value</th>
-                <th className="py-2.5 px-3 text-right">Target SLA</th>
-                <th className="py-2.5 px-3 text-right">Velocity / Rate</th>
-                <th className="py-2.5 px-3 text-right">Completion</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/70">
-              <tr className="hover:bg-slate-900/60">
-                <td className="py-2.5 px-3 font-bold text-purple-300">V01 // Property</td>
-                <td className="py-2.5 px-3 text-slate-300">
-                  {isDepositSecured
-                    ? 'Freehold Deposit + 30-Yr Mortgage'
-                    : '£25k House Deposit & £3k Emergency Shield'}
-                </td>
-                <td className="py-2.5 px-3 text-right font-bold text-white">
-                  £{state.depositCapital.toLocaleString()}
-                </td>
-                <td className="py-2.5 px-3 text-right text-slate-400">
-                  £{(state.depositTarget || 25000).toLocaleString()}
-                </td>
-                <td className="py-2.5 px-3 text-right text-emerald-400">
-                  +£{finances.weeklyJointSurplus.toFixed(0)}/wk
-                </td>
-                <td className="py-2.5 px-3 text-right font-black text-purple-300">
-                  {property.depositPct.toFixed(1)}% ({property.projectedDate})
-                </td>
-              </tr>
-              <tr className="hover:bg-slate-900/60">
-                <td className="py-2.5 px-3 font-bold text-cyan-300">V02 // Mobility</td>
-                <td className="py-2.5 px-3 text-slate-300">DVSA Automatic Hours & Test</td>
-                <td className="py-2.5 px-3 text-right font-bold text-white">
-                  {state.driving.hoursLogged} Hrs
-                </td>
-                <td className="py-2.5 px-3 text-right text-slate-400">30 Hrs + Practical Pass</td>
-                <td className="py-2.5 px-3 text-right text-cyan-400">£55/wk Driving Pot</td>
-                <td className="py-2.5 px-3 text-right font-black text-cyan-300">
-                  {state.driving.practicalPassed
-                    ? '100% PASSED ✓'
-                    : `${Math.min(100, Math.round((state.driving.hoursLogged / 30) * 100))}%`}
-                </td>
-              </tr>
-              <tr className="hover:bg-slate-900/60">
-                <td className="py-2.5 px-3 font-bold text-amber-300">V03 // Car Vault</td>
-                <td className="py-2.5 px-3 text-slate-300">365-Day 1p×5 Cash Car Fund</td>
-                <td className="py-2.5 px-3 text-right font-bold text-white">
-                  £{vault.actualVaultSaved.toFixed(2)}
-                </td>
-                <td className="py-2.5 px-3 text-right text-slate-400">£3,339.75 (0% Debt)</td>
-                <td className="py-2.5 px-3 text-right text-amber-400">
-                  Day {state.vaultDay} / 365
-                </td>
-                <td className="py-2.5 px-3 text-right font-black text-amber-300">
-                  {((vault.actualVaultSaved / 3339.75) * 100).toFixed(1)}%
-                </td>
-              </tr>
-              <tr className="hover:bg-slate-900/60">
-                <td className="py-2.5 px-3 font-bold text-emerald-300">V04 // Nutrition</td>
-                <td className="py-2.5 px-3 text-slate-300">3-Gate Shift Fuel & Hydration</td>
-                <td className="py-2.5 px-3 text-right font-bold text-white">
-                  {state.waterGlasses} Glasses ({(state.waterGlasses * 0.25).toFixed(2)}L)
-                </td>
-                <td className="py-2.5 px-3 text-right text-slate-400">10 Glasses (2.50L) + 3 Gates</td>
-                <td className="py-2.5 px-3 text-right text-emerald-400">Daily Circadian Gate</td>
-                <td className="py-2.5 px-3 text-right font-black text-emerald-300">
-                  {Math.min(100, state.waterGlasses * 10)}%
-                </td>
-              </tr>
-              <tr className="hover:bg-slate-900/60">
-                <td className="py-2.5 px-3 font-bold text-rose-300">V05 // Conditioning</td>
-                <td className="py-2.5 px-3 text-slate-300">VILPA Warehouse Stairs & Decomp</td>
-                <td className="py-2.5 px-3 text-right font-bold text-white">
-                  {state.vilpaCount} Flights ({(state.vilpaCount * 3.2).toFixed(1)}m)
-                </td>
-                <td className="py-2.5 px-3 text-right text-slate-400">12 Flights + 5m Decomp</td>
-                <td className="py-2.5 px-3 text-right text-rose-400">Shift Interval Protocol</td>
-                <td className="py-2.5 px-3 text-right font-black text-rose-300">
-                  {Math.min(100, Math.round((state.vilpaCount / 12) * 100))}%
-                </td>
-              </tr>
-              <tr className="hover:bg-slate-900/60">
-                <td className="py-2.5 px-3 font-bold text-sky-300">V06 // Wealth & Shield</td>
-                <td className="py-2.5 px-3 text-slate-300">Emergency Shield + Age 63 Pension</td>
-                <td className="py-2.5 px-3 text-right font-bold text-white">
-                  £{(state.emergencyFund || 0).toLocaleString()} Shield · £
-                  {pensionCalculations.totalPensionCurrent.toLocaleString()} Pension
-                </td>
-                <td className="py-2.5 px-3 text-right text-slate-400">
-                  £3k Shield · £{pensionCalculations.projectedNestEgg.toLocaleString()} @ 63
-                </td>
-                <td className="py-2.5 px-3 text-right text-sky-400">
-                  £{pensionCalculations.activeWeeklyInflow}/wk Inflow
-                </td>
-                <td className="py-2.5 px-3 text-right font-black text-sky-300">
-                  {property.emergencyFundPct.toFixed(0)}% Shield
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      {/* Detailed Tab Operational Explainer & Multi-Goal Trajectory Charts */}
-      <TabTrajectoryAndGuideHub tab="analytics" hook={hook} />
+        return (
+          <div className="hud-panel rounded-2xl p-5 sm:p-6 border-t-4 border-t-cyan-400 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="text-[10px] font-mono font-black uppercase text-cyan-400">
+                  QUANTITATIVE BENCHMARK LEDGER
+                </span>
+                <h3 className="text-base sm:text-lg font-black text-white uppercase tracking-tight">
+                  6-Vector Velocity, Variance & SLA Horizon
+                </h3>
+              </div>
+              <span className="text-[10px] font-mono text-slate-400">
+                Live state synchronized across all devices
+              </span>
+            </div>
+
+            {/* Mobile stacked cards */}
+            <div className="space-y-3 md:hidden font-mono text-xs">
+              {vectorRows.map((row) => (
+                <div
+                  key={row.vector}
+                  className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`font-bold ${row.color}`}>{row.vector}</span>
+                    <span className={`font-black ${row.color}`}>{row.completion}</span>
+                  </div>
+                  <div className="text-[11px] text-slate-400">{row.metric}</div>
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-[11px]">
+                    <div>
+                      <span className="text-[9px] text-slate-500 uppercase block">Current</span>
+                      <span className="text-white font-bold">{row.current}</span>
+                    </div>
+                    <div>
+                      <span className="text-[9px] text-slate-500 uppercase block">Target SLA</span>
+                      <span className="text-slate-300">{row.target}</span>
+                    </div>
+                    <div className="col-span-2">
+                      <span className="text-[9px] text-slate-500 uppercase block">Velocity / Rate</span>
+                      <span className={row.velocityColor}>{row.velocity}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left font-mono text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-800 text-[10px] text-slate-400 uppercase bg-slate-950/60">
+                    <th className="py-2.5 px-3">Vector</th>
+                    <th className="py-2.5 px-3">Primary Metric</th>
+                    <th className="py-2.5 px-3 text-right">Current Value</th>
+                    <th className="py-2.5 px-3 text-right">Target SLA</th>
+                    <th className="py-2.5 px-3 text-right">Velocity / Rate</th>
+                    <th className="py-2.5 px-3 text-right">Completion</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/70">
+                  {vectorRows.map((row) => (
+                    <tr key={row.vector} className="hover:bg-slate-900/60">
+                      <td className={`py-2.5 px-3 font-bold ${row.color}`}>{row.vector}</td>
+                      <td className="py-2.5 px-3 text-slate-300">{row.metric}</td>
+                      <td className="py-2.5 px-3 text-right font-bold text-white">{row.current}</td>
+                      <td className="py-2.5 px-3 text-right text-slate-400">{row.target}</td>
+                      <td className={`py-2.5 px-3 text-right ${row.velocityColor}`}>{row.velocity}</td>
+                      <td className={`py-2.5 px-3 text-right font-black ${row.color}`}>{row.completion}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

@@ -235,7 +235,7 @@ export interface PensionUpdateItem {
 }
 
 export interface PensionState {
-  birthDate: string; // '1997-04-06'
+  birthDate: string; // ISO YYYY-MM-DD
   targetRetirementAge: number; // default 63
   stocksIsaBalance: number; // £908
   stocksIsaWeekly: number; // £25

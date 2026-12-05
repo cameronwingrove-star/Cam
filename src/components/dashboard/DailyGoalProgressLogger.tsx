@@ -101,7 +101,7 @@ ${log.wins}
 4. CURRENT ACTIVE STATE:
 • Night Shift Schedule: 01:00 AM – 11:30 AM (Mon-Thu, AMXL Logistics)
 • Deposit Stash: £${state.depositCapital.toLocaleString()} / £${state.depositTarget.toLocaleString()}
-• Monzo Flex Cleared This Month: ${state.monzoFlexClearedThisMonth ? 'YES' : 'PENDING (£600)'}
+• Monzo Flex Cleared This Month: ${state.monzoFlexClearedThisMonth ? 'YES' : `PENDING (£${state.personalBills['Monzo Flex'] ?? 200})`}
 • Workplace Pension & ISA: £${state.pension?.workplacePensionBalance} (workplace) + £${state.pension?.stocksIsaBalance} (S&S ISA)
 
 5. DIRECTIVES REQUESTED:

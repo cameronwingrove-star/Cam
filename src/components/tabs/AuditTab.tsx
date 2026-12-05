@@ -22,6 +22,8 @@ import {
   Send,
   FileText,
   BellOff,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { AppStateHook } from '../../state/useAppState';
 import { mobileAudio } from '../../services/mobileAudio';
@@ -30,7 +32,6 @@ import { useToast } from '../toast/ToastContext';
 import { LifecycleStageId } from '../../types';
 import { GeminiAppModal } from '../common/GeminiAppModal';
 import { copyAndPrepareGeminiApp } from '../../services/geminiDeepLink';
-import { GeminiChatBot } from '../common/GeminiChatBot';
 import { getIsoWeekId, getMonthId } from '../../services/executiveReportEngine';
 
 interface Props {
@@ -85,13 +86,13 @@ const STAGE_GOALS: Record<LifecycleStageId, StageGoalItem[]> = {
     { key: 's1_g7', stageId: 'stage1_pre_house_pre_car', vector: 'CAR VAULT', code: 'V03', title: '1p & 4p daily savings challenge active (consistency maintained)', color: 'text-amber-400', border: 'border-amber-500/30' },
     { key: 's1_g8', stageId: 'stage1_pre_house_pre_car', vector: 'NUTRITION (DAILY)', code: 'V04', title: 'Daily shift checks logged (00:15 pre-shift meal, 04:30 snack, 11:30 recovery + day-off balance)', color: 'text-emerald-400', border: 'border-emerald-500/30' },
     { key: 's1_g9', stageId: 'stage1_pre_house_pre_car', vector: 'CONDITIONING (DAILY)', code: 'V05', title: 'Daily shift checks logged (5-min decompression, VILPA stairs & micro-workouts across Mon-Thu)', color: 'text-rose-400', border: 'border-rose-500/30' },
-    { key: 's1_g10', stageId: 'stage1_pre_house_pre_car', vector: 'FINANCIALS', code: 'V06', title: 'Monzo Flex £600 monthly installment cleared on schedule', color: 'text-amber-400', border: 'border-amber-500/30' },
+    { key: 's1_g10', stageId: 'stage1_pre_house_pre_car', vector: 'FINANCIALS', code: 'V06', title: 'Monzo Flex £200 monthly installment cleared on schedule', color: 'text-amber-400', border: 'border-amber-500/30' },
     { key: 's1_g11', stageId: 'stage1_pre_house_pre_car', vector: 'FINANCIALS', code: 'V06', title: 'Consumables spending kept within £441 zero-based budget cap', color: 'text-amber-400', border: 'border-amber-500/30' },
     { key: 's1_g12', stageId: 'stage1_pre_house_pre_car', vector: 'PENSION', code: 'V07', title: 'Pension baseline maintained (£25/wk S&S ISA + £82/wk 5%+5% Workplace match)', color: 'text-blue-400', border: 'border-blue-500/30' },
   ],
   stage2_pre_house_with_car: [
     { key: 's2_g1', stageId: 'stage2_pre_house_with_car', vector: 'MOBILITY', code: 'V02', title: 'DVSA Practical driving test passed & full UK driving license issued', color: 'text-cyan-400', border: 'border-cyan-500/30' },
-    { key: 's2_g2', stageId: 'stage2_pre_house_with_car', vector: 'CAR VAULT', code: 'V03', title: '100% Cash outright vehicle purchase acquired (£3,339+ capital)', color: 'text-amber-400', border: 'border-amber-500/30' },
+    { key: 's2_g2', stageId: 'stage2_pre_house_with_car', vector: 'CAR VAULT', code: 'V03', title: '100% Cash outright vehicle purchase acquired (£3,000+ capital)', color: 'text-amber-400', border: 'border-amber-500/30' },
     { key: 's2_g3', stageId: 'stage2_pre_house_with_car', vector: 'FINANCIALS', code: 'V06', title: 'Travel Pot converted to Car Running Costs pot (Fuel, Insurance & Maintenance)', color: 'text-cyan-400', border: 'border-cyan-500/30' },
     { key: 's2_g4', stageId: 'stage2_pre_house_with_car', vector: 'PROPERTY', code: 'V01', title: 'Accelerate capital transfer to reach full £25,000 house deposit', color: 'text-purple-400', border: 'border-purple-500/30' },
     { key: 's2_g5', stageId: 'stage2_pre_house_with_car', vector: 'EMERGENCY FUND', code: 'V01', title: 'Secure £3,000 Pre-Move Emergency Fund while house hunting prior to moving in', color: 'text-emerald-400', border: 'border-emerald-500/30' },
@@ -115,36 +116,23 @@ const STAGE_GOALS: Record<LifecycleStageId, StageGoalItem[]> = {
 };
 
 export const AuditTab: React.FC<Props> = ({ hook }) => {
-  const { state, lockAudit, setLifecycleStage } = hook;
+  const { state, lockAudit } = hook;
   const toast = useToast();
 
   const currentStageId = state.currentLifecycleStage || 'stage1_pre_house_pre_car';
-  const [viewStageId, setViewStageId] = useState<LifecycleStageId>(currentStageId);
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
   const [notes, setNotes] = useState<string>('');
+  const [showSystemOverrides, setShowSystemOverrides] = useState<boolean>(false);
 
   // Checklist state for active stage goals
-  const [checklist, setChecklist] = useState<Record<string, boolean>>({
-    s1_g1: true,
-    s1_g2: true,
-    s1_g3: true,
-    s1_g4: true,
-    s1_g5: false,
-    s1_g6: false,
-    s1_g7: true,
-    s1_g8: true,
-    s1_g9: true,
-    s1_g10: true,
-    s1_g11: true,
-    s1_g12: true,
-  });
+  const [checklist, setChecklist] = useState<Record<string, boolean>>({});
 
   const [geminiModalOpen, setGeminiModalOpen] = useState<boolean>(false);
   const [geminiPrompt, setGeminiPrompt] = useState<string>('');
 
   const currentStageDefinition =
-    STAGE_DEFINITIONS.find((s) => s.id === viewStageId) || STAGE_DEFINITIONS[0];
-  const activeStageGoals = STAGE_GOALS[viewStageId] || STAGE_GOALS.stage1_pre_house_pre_car;
+    STAGE_DEFINITIONS.find((s) => s.id === currentStageId) || STAGE_DEFINITIONS[0];
+  const activeStageGoals = STAGE_GOALS[currentStageId] || STAGE_GOALS.stage1_pre_house_pre_car;
 
   const verifiedCount = activeStageGoals.filter((g) => checklist[g.key]).length;
   const totalCount = activeStageGoals.length;
@@ -166,9 +154,8 @@ export const AuditTab: React.FC<Props> = ({ hook }) => {
     );
   };
 
-  const handleSendAuditToGeminiApp = async (reflectionText?: string) => {
-    const prompt = `Conduct a strategic weekly audit analysis for Cameron Wingrove in Synergy System:
-...`;
+  const handleSendAuditToGeminiApp = async () => {
+    const prompt = `Conduct a strategic weekly audit analysis for my Synergy System:\nStage: ${currentStageDefinition.label}\nVerified Goals: ${verifiedCount}/${totalCount} (${pctVerified}%)\nNotes: ${notes || 'None yet'}`;
     await copyAndPrepareGeminiApp(prompt, true);
     setGeminiPrompt(prompt);
     setGeminiModalOpen(true);
@@ -182,10 +169,10 @@ export const AuditTab: React.FC<Props> = ({ hook }) => {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse" />
+              <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0" />
               <h2 className="text-2xl font-black text-white tracking-tight uppercase flex items-center gap-2">
-                <CheckSquare className="w-6 h-6 text-cyan-400" />
-                Master Weekly Audit & Staged Verification
+                <CheckSquare className="w-6 h-6 text-cyan-400 shrink-0" />
+                <span>Master Weekly Audit & Staged Verification</span>
               </h2>
             </div>
             <p className="text-slate-400 mt-1">
@@ -199,7 +186,7 @@ export const AuditTab: React.FC<Props> = ({ hook }) => {
               onClick={() => hook.downloadReportAsPdf('weekly')}
               className="px-3.5 py-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black uppercase rounded-xl flex items-center gap-1.5 shadow-[0_0_15px_rgba(16,185,129,0.25)] cursor-pointer"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 shrink-0" />
               <span>Download PDF Report</span>
             </button>
             <button
@@ -216,18 +203,29 @@ export const AuditTab: React.FC<Props> = ({ hook }) => {
               }}
               className="px-3.5 py-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black uppercase rounded-xl flex items-center gap-1.5 shadow-[0_0_15px_rgba(6,182,212,0.25)] cursor-pointer"
             >
-              <CloudUpload className="w-4 h-4" />
+              <CloudUpload className="w-4 h-4 shrink-0" />
               <span>Save PDF to Drive</span>
             </button>
-            <GeminiChatBot contextData={state} title="Gemini Analysis Gateway" activeTab="audit" />
+            <button
+              type="button"
+              onClick={() =>
+                hook.sendToCoach(
+                  `Review my weekly audit for ${currentStageDefinition.label} (${verifiedCount}/${totalCount} verified). Give me the top priority for next week.`
+                )
+              }
+              className="px-3 py-2 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/50 text-purple-200 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              <Bot className="w-3.5 h-3.5 shrink-0" />
+              <span>Ask AI Coach</span>
+            </button>
             <button
               type="button"
               onClick={() => handleSendAuditToGeminiApp()}
-              className="px-3 py-2 bg-slate-900 hover:bg-slate-850 border border-slate-700 text-slate-400 hover:text-slate-200 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
+              className="px-3 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
               title="Open in Gemini App"
             >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Gemini App ↗</span>
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              <span>Gemini App ↗</span>
             </button>
           </div>
         </div>
@@ -610,94 +608,24 @@ export const AuditTab: React.FC<Props> = ({ hook }) => {
           );
         })()}
         
-        {/* STAGE SELECTOR TABS */}
-        <div className="p-4 bg-slate-900/90 rounded-2xl border border-slate-800 space-y-3">
-          <div className="flex items-center justify-between">
+        {/* ACTIVE STAGE SUMMARY & LINK TO TODAY */}
+        <div className="p-4 bg-slate-900/90 rounded-2xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
             <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-cyan-400" />
-              System Lifecycle Stage Filter
+              <Layers className="w-4 h-4 text-cyan-400 shrink-0" />
+              Active Lifecycle Stage
             </span>
-            <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">
-              ACTIVE STAGE: {currentStageDefinition.label.split(':')[0]}
-            </span>
+            <strong className="text-xs text-white block mt-1">{currentStageDefinition.label}</strong>
+            <span className="text-[11px] text-slate-400 block mt-0.5">{currentStageDefinition.desc}</span>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
-            {STAGE_DEFINITIONS.map((stage) => {
-              const isSelected = viewStageId === stage.id;
-              const isCurrent = currentStageId === stage.id;
-
-              return (
-                <button
-                  key={stage.id}
-                  onClick={() => {
-                    mobileAudio.click();
-                    mobileHaptics.tap();
-                    setViewStageId(stage.id);
-                  }}
-                  className={`p-3 rounded-xl text-left transition-all border ${
-                    isSelected
-                      ? 'bg-cyan-500/20 border-cyan-400 text-white shadow-[0_0_12px_rgba(6,182,212,0.3)]'
-                      : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-cyan-300">
-                      {isCurrent ? '★ CURRENT' : stage.badge}
-                    </span>
-                    {isCurrent && (
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                    )}
-                  </div>
-                  <strong className="text-xs text-white block mb-0.5">{stage.label}</strong>
-                  <span className="text-[9px] text-slate-400 block line-clamp-2 leading-relaxed">
-                    {stage.desc}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-slate-950 rounded-xl border border-slate-800 text-[11px]">
-            <span className="text-slate-400">
-              {viewStageId === currentStageId
-                ? `Active System Phase: ${currentStageDefinition.label}`
-                : `Previewing ${currentStageDefinition.label}`}
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  hook.resetToSystemPhase('stage1_pre_house_pre_car', true);
-                  setViewStageId('stage1_pre_house_pre_car');
-                  setChecklist({});
-                  toast.info(
-                    'Reset to Main System Phase (Stage 1)',
-                    'Unticked all audit & pillar goals, reset every tab, and reset Telemetry & Pension to Phase 1.'
-                  );
-                }}
-                className="px-3 py-1 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold rounded-lg transition-colors"
-              >
-                Reset to Main Phase 1 (Untick All)
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setLifecycleStage(viewStageId, true);
-                  toast.success(
-                    'All Pillars & Tabs Reset to Stage',
-                    `Reset all 6 pillars, tabs, telemetry, and pension to ${currentStageDefinition.label}.`
-                  );
-                }}
-                className="px-3 py-1 bg-cyan-500 text-black font-bold rounded-lg hover:bg-cyan-400 transition-colors"
-              >
-                {viewStageId === currentStageId
-                  ? 'Reset All Tabs & Pension to Current Stage'
-                  : 'Set & Reset All Tabs to This Stage'}
-              </button>
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => hook.setActiveTab('dashboard')}
+            className="px-3.5 py-2 bg-slate-950 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 font-bold text-xs rounded-xl flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <span>Change Stage on Today</span>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+          </button>
         </div>
 
         {/* 3-STEP WIZARD PROGRESS BAR */}
@@ -908,65 +836,70 @@ export const AuditTab: React.FC<Props> = ({ hook }) => {
         </div>
       </div>
 
-      {/* NEURAL System OVERRIDES SECTION */}
-      <div className="hud-panel rounded-2xl p-5 border-t-4 border-t-amber-500 space-y-4 font-mono mt-6">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300">
+      {/* NEURAL SYSTEM OVERRIDES SECTION (Collapsed by default) */}
+      <div className="hud-panel rounded-2xl border-t-4 border-t-amber-500 font-mono mt-6 overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowSystemOverrides((v) => !v)}
+          className="w-full p-5 flex items-center justify-between gap-3 text-left hover:bg-slate-900/50 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 shrink-0">
               <Zap className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="font-bold text-white text-sm uppercase tracking-tight">
-                Neural System Overrides & Live System Patches
+            <div className="min-w-0">
+              <h3 className="font-bold text-white text-sm uppercase tracking-tight truncate">
+                System Overrides & Live Patches
               </h3>
-              <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-widest">
-                Active directives and code modifications deployed by Gemini Core co-pilot.
+              <p className="text-[10px] text-slate-400 mt-0.5 truncate">
+                {state.systemPatches?.length || 0} active patch(es) · SYSTEM_INTEGRITY: 100%
               </p>
             </div>
           </div>
-          <span className="text-[10px] text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30">
-            SYSTEM_INTEGRITY: 100%
-          </span>
-        </div>
+          {showSystemOverrides ? (
+            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+          )}
+        </button>
 
-        <div className="space-y-2">
-          {state.systemPatches && state.systemPatches.length > 0 ? (
-            state.systemPatches.map((patch) => (
-              <div
-                key={patch.id}
-                className="p-3 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between gap-4"
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`w-2 h-2 rounded-full ${patch.type === 'css' ? 'bg-emerald-400' : 'bg-cyan-400'} animate-pulse`} />
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-black text-white uppercase">{patch.type} PATCH</span>
-                      <span className="text-[10px] text-slate-500">{new Date(patch.timestamp).toLocaleString()}</span>
+        {showSystemOverrides && (
+          <div className="px-5 pb-5 pt-2 border-t border-slate-800 space-y-2">
+            {state.systemPatches && state.systemPatches.length > 0 ? (
+              state.systemPatches.map((patch) => (
+                <div
+                  key={patch.id}
+                  className="p-3 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={`w-2 h-2 rounded-full ${patch.type === 'css' ? 'bg-emerald-400' : 'bg-cyan-400'} animate-pulse shrink-0`} />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-black text-white uppercase">{patch.type} PATCH</span>
+                        <span className="text-[10px] text-slate-500">{new Date(patch.timestamp).toLocaleString()}</span>
+                      </div>
+                      <p className="text-[11px] text-slate-300 mt-0.5">{patch.description}</p>
                     </div>
-                    <p className="text-[11px] text-slate-300 mt-0.5">{patch.description}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[9px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30 uppercase">
+                      DEPLOYED
+                    </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[9px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30 uppercase">
-                    DEPLOYED
+              ))
+            ) : (
+              <div className="p-6 text-center bg-slate-950/50 rounded-xl border border-slate-800 border-dashed">
+                <div className="flex flex-col items-center gap-2">
+                  <AlertCircle className="w-6 h-6 text-slate-700" />
+                  <span className="text-[10px] text-slate-500 uppercase font-black">
+                    No active system overrides detected.
                   </span>
                 </div>
               </div>
-            ))
-          ) : (
-            <div className="p-8 text-center bg-slate-950/50 rounded-xl border border-slate-800 border-dashed">
-              <div className="flex flex-col items-center gap-2">
-                <AlertCircle className="w-6 h-6 text-slate-700" />
-                <span className="text-[10px] text-slate-600 uppercase font-black">
-                  No active system overrides detected in the neural buffer.
-                </span>
-                <p className="text-[9px] text-slate-700 max-w-xs leading-relaxed uppercase">
-                  Gemini co-pilot can suggest real-time code and config modifications based on your forensic chat interactions.
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
 
       <GeminiAppModal

@@ -283,7 +283,7 @@ export function synthesizeSuggestedActionsFromState(state: AppState): {
   // 6. Master Audit & Car Vault / Monzo Flex Reconciliation
   suggestions.push({
     id: 'sug-audit-vault-flex-reconcile',
-    title: `Personal Car Vault (£3k Pot) & Monzo Flex (£600) Audit Check`,
+    title: `Personal Car Vault (£3k Pot) & Monzo Flex (£200) Audit Check`,
     description:
       `Review weekly personal Car Vault contribution (£${state.carVaultPersonalWeekly ?? 35}/wk) and verify monthly Monzo Flex burndown & zero-based consumables cap (£441).`,
     cadence: 'weekly',

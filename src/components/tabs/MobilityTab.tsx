@@ -19,6 +19,8 @@ import {
   Calendar,
   CheckSquare,
   Plus,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { AppStateHook, getTodayDateKey } from '../../state/useAppState';
 import { useToast } from '../toast/ToastContext';
@@ -26,13 +28,13 @@ import { CarListingItem } from '../../types';
 import { InteractivePhotoCarousel } from '../common/InteractivePhotoCarousel';
 import { mobileNotifications } from '../../services/mobileNotifications';
 import { analyzeTheoryStudyIntelligence } from '../../services/theoryStudyIntelligence';
-import { TabTrajectoryAndGuideHub } from '../common/TabTrajectoryAndGuideHub';
 
 interface Props {
   hook: AppStateHook;
 }
 
 export const MobilityTab: React.FC<Props> = ({ hook }) => {
+  const [showDrivingLessons, setShowDrivingLessons] = useState<boolean>(false);
   const {
     state,
     toggleDrivingStage,
@@ -241,14 +243,14 @@ export const MobilityTab: React.FC<Props> = ({ hook }) => {
     recordAction(
       'V02',
       'Car Search Initiated',
-      'Initiated Bedford Automatic Used Car Search (Under £3,339 Vault Cap)',
+      `Initiated Bedford Automatic Used Car Search (Under £${(state.carVaultTarget || 3000).toLocaleString()} Vault Cap)`,
       `Imported ${state.carSearchShortlist?.length || 5} top automatic vehicles with photos, MOT specs & direct dealer contact.`
     );
     setTimeout(() => {
       setIsScanningCars(false);
       toast.success(
         'Top Bedford Automatic Cars Imported!',
-        'Showing 5 low-insurance automatic vehicles under £3,000 with photos, specs & direct contact.'
+        `Showing 5 low-insurance automatic vehicles under £${(state.carVaultTarget || 3000).toLocaleString()} with photos, specs & direct contact.`
       );
       document
         .getElementById('mobility-car-search-hub')
@@ -313,21 +315,21 @@ export const MobilityTab: React.FC<Props> = ({ hook }) => {
     {
       id: 'carAcquired',
       title: 'Stage 05: Cash Car Acquisition (Unlocks Stage 2)',
-      desc: 'Deploy £3,339 Car Vault capital for 100% outright cash purchase (0% finance).',
+      desc: `Deploy £${(state.carVaultTarget || 3000).toLocaleString()} Car Vault capital for 100% outright cash purchase (0% finance).`,
     },
   ];
 
   return (
-    <div className="flex-1 overflow-y-auto custom-scrollbar space-y-6 pb-8 animate-fade-in">
+    <div className="flex-1 space-y-6 pb-8 animate-fade-in">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
-        <div>
-          <h2 className="text-2xl font-black text-white tracking-tight uppercase flex items-center gap-2">
-            <Car className="w-6 h-6 text-cyan-400" />
-            Mobility System, Car Vault & Bedford Auto Search
+        <div className="min-w-0">
+          <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight uppercase flex items-center gap-2">
+            <Car className="w-6 h-6 text-cyan-400 shrink-0" />
+            <span>Car, DVSA & £{(state.carVaultTarget || 3000).toLocaleString()} Vault</span>
           </h2>
           <p className="text-xs text-slate-400 font-mono mt-1">
-            DVSA Automatic License pipeline, 1p & 4p Car Vault simulator, and live Bedford automatic car search importer.
+            DVSA Automatic License pipeline, £{(state.carVaultTarget || 3000).toLocaleString()} Car Vault, and Bedford automatic car search.
           </p>
         </div>
 
@@ -341,15 +343,15 @@ export const MobilityTab: React.FC<Props> = ({ hook }) => {
             <button
               type="button"
               onClick={handleInitiateCarSearch}
-              className="px-3.5 py-2 font-black rounded-xl flex items-center gap-1.5 transition-all cursor-pointer bg-gradient-to-r from-cyan-500 to-emerald-400 hover:from-cyan-400 hover:to-emerald-300 text-slate-950 shadow-[0_0_18px_rgba(6,182,212,0.35)]"
+              className="px-3.5 py-2 font-black rounded-xl flex items-center gap-1.5 transition-all cursor-pointer bg-gradient-to-r from-cyan-500 to-emerald-400 hover:from-cyan-400 hover:to-emerald-300 text-slate-950"
             >
-              <Search className="w-3.5 h-3.5" />
+              <Search className="w-3.5 h-3.5 shrink-0" />
               <span>INITIATE CAR SEARCH ({allCars.length} AUTOS)</span>
             </button>
           )}
           {isCarAcquired && (
             <span className="px-3.5 py-1.5 bg-emerald-500/15 rounded-xl border border-emerald-500/40 text-emerald-300 font-bold flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>CAR & LICENSE SORTED · STAGE 2 UNLOCKED</span>
             </span>
           )}
@@ -380,7 +382,7 @@ export const MobilityTab: React.FC<Props> = ({ hook }) => {
             }}
             className={`px-3.5 py-2 rounded-xl font-mono text-xs font-bold border transition-all cursor-pointer ${
               showMaintenanceHub
-                ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-black shadow-[0_0_12px_rgba(16,185,129,0.3)]'
+                ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-black'
                 : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white'
             }`}
           >
@@ -397,17 +399,14 @@ export const MobilityTab: React.FC<Props> = ({ hook }) => {
                   'All Theory, Practical, 30 Hrs, and Car Vault goals marked complete across all tabs. Stage 2 unlocked!'
                 );
               }}
-              className="px-3.5 py-2 bg-cyan-500 hover:bg-cyan-400 text-black font-black rounded-xl flex items-center gap-1.5 transition-all shadow-[0_0_15px_rgba(6,182,212,0.3)] cursor-pointer"
+              className="px-3.5 py-2 bg-cyan-500 hover:bg-cyan-400 text-black font-black rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
             >
-              <Zap className="w-3.5 h-3.5" />
+              <Zap className="w-3.5 h-3.5 shrink-0" />
               <span>MARK CAR SORTED (UNLOCK STAGE 2)</span>
             </button>
           )}
         </div>
       </div>
-
-      {/* Interactive Trajectory & Detailed Logic Guide Hub */}
-      <TabTrajectoryAndGuideHub tab="driving" hook={hook} />
 
       {/* Saturday Driving Lesson Booking Deadline Banner */}
       {!isPracticalPassed && (
@@ -1784,180 +1783,197 @@ export const MobilityTab: React.FC<Props> = ({ hook }) => {
             </div>
           )}
 
-          {/* Driving Lesson Booking & Reflection Log Card */}
+          {/* Driving Lesson Booking & Reflection Log Card (Collapsed by default) */}
           {!isPracticalPassed && (
-            <div className="hud-panel rounded-2xl p-5 border-t-4 border-t-cyan-500 space-y-4 font-mono">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <h3 className="font-bold text-white text-xs uppercase tracking-wider flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-cyan-400" />
-                  Driving Lesson Booking & Reflection Log
-                </h3>
-                <span className="text-[10px] font-bold text-cyan-300">
-                  {state.driving.lessons?.length || 0} Lessons Logged
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Book lesson date, time, and exact hours (standard 2 hrs), then complete reflections upon lesson completion to tally hours.
-              </p>
-
-              {/* Add Lesson Form with Exact Hours */}
-              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-2.5">
-                <span className="text-[10px] text-slate-300 uppercase font-bold block">Book New Driving Lesson:</span>
-                <input
-                  type="text"
-                  placeholder="Lesson title / instructor (e.g. Bedford Automatic Lesson w/ Dave)"
-                  value={newLessonTitle}
-                  onChange={(e) => setNewLessonTitle(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
-                />
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="col-span-1">
-                    <label className="text-[9px] text-slate-400 block mb-0.5">Date</label>
-                    <input
-                      type="date"
-                      value={newLessonDate}
-                      onChange={(e) => setNewLessonDate(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
-                    />
-                  </div>
-                  <div className="col-span-1">
-                    <label className="text-[9px] text-slate-400 block mb-0.5">Time</label>
-                    <input
-                      type="time"
-                      value={newLessonTime}
-                      onChange={(e) => setNewLessonTime(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
-                    />
-                  </div>
-                  <div className="col-span-1">
-                    <label className="text-[9px] text-slate-400 block mb-0.5">Hours (Std: 2)</label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={6}
-                      value={newLessonHours}
-                      onChange={(e) => setNewLessonHours(parseInt(e.target.value) || 2)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
-                    />
-                  </div>
+            <div className="hud-panel rounded-2xl border-t-4 border-t-cyan-500 font-mono overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowDrivingLessons((v) => !v)}
+                className="w-full p-5 flex items-center justify-between gap-2 text-left hover:bg-slate-900/50 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Calendar className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <h3 className="font-bold text-white text-xs uppercase tracking-wider truncate">
+                    Driving Lessons & Reflection Log
+                  </h3>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!newLessonTitle.trim()) {
-                      toast.warning('Title Required', 'Please enter a lesson title or instructor name.');
-                      return;
-                    }
-                    addDrivingLesson({
-                      title: newLessonTitle.trim(),
-                      bookedDate: newLessonDate,
-                      bookedTime: newLessonTime,
-                      hours: newLessonHours,
-                    });
-                    toast.success('Driving Lesson Booked! ✓', `Scheduled for ${newLessonDate} at ${newLessonTime} (${newLessonHours} hrs).`);
-                    setNewLessonTitle('Bedford Automatic Lesson (Manoeuvres)');
-                  }}
-                  className="w-full py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs rounded-xl uppercase tracking-wider transition-all shadow-[0_0_12px_rgba(6,182,212,0.3)] cursor-pointer"
-                >
-                  + Book Driving Lesson & Sync ({newLessonHours} Hrs)
-                </button>
-              </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-[10px] font-bold text-cyan-300">
+                    {state.driving.lessons?.length || 0} Logged
+                  </span>
+                  {showDrivingLessons ? (
+                    <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                  )}
+                </div>
+              </button>
 
+              {showDrivingLessons && (
+                <div className="px-5 pb-5 pt-2 border-t border-slate-800 space-y-4">
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    Book lesson date, time, and exact hours (standard 2 hrs), then complete reflections upon lesson completion to tally hours.
+                  </p>
 
-              {/* Lesson Log History & Reflections */}
-              <div className="space-y-2 max-h-56 overflow-y-auto custom-scrollbar pr-1">
-                {state.driving.lessons && state.driving.lessons.length > 0 ? (
-                  state.driving.lessons.map((lesson) => (
-                    <div
-                      key={lesson.id}
-                      className={`p-3 rounded-xl border text-xs transition-all ${
-                        lesson.completed
-                          ? 'bg-emerald-950/20 border-emerald-500/40 text-emerald-200'
-                          : 'bg-slate-900 border-slate-800 text-slate-300'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <strong className="text-white block text-xs">{lesson.title}</strong>
-                          <span className="text-[10px] text-cyan-300 block mt-0.5">
-                            📅 Booked: {lesson.bookedDate} at {lesson.bookedTime}
-                          </span>
-                          {lesson.completed ? (
-                            <div className="mt-1.5 p-2 rounded bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-300">
-                              <strong>Reflection ✓:</strong> {lesson.reflectionNotes}
-                            </div>
-                          ) : (
-                            <span className="text-[10px] text-amber-300 font-bold block mt-1">
-                              Status: Lesson Booked (Pending Completion & Reflection)
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex flex-col items-end gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => deleteDrivingLesson(lesson.id)}
-                            className="text-[10px] text-slate-500 hover:text-rose-400 font-bold px-1"
-                          >
-                            ✕
-                          </button>
-                        </div>
+                  {/* Add Lesson Form with Exact Hours */}
+                  <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-2.5">
+                    <span className="text-[10px] text-slate-300 uppercase font-bold block">Book New Driving Lesson:</span>
+                    <input
+                      type="text"
+                      placeholder="Lesson title / instructor (e.g. Bedford Automatic Lesson w/ Dave)"
+                      value={newLessonTitle}
+                      onChange={(e) => setNewLessonTitle(e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                    />
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="col-span-1">
+                        <label className="text-[9px] text-slate-400 block mb-0.5">Date</label>
+                        <input
+                          type="date"
+                          value={newLessonDate}
+                          onChange={(e) => setNewLessonDate(e.target.value)}
+                          className="w-full bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                        />
                       </div>
+                      <div className="col-span-1">
+                        <label className="text-[9px] text-slate-400 block mb-0.5">Time</label>
+                        <input
+                          type="time"
+                          value={newLessonTime}
+                          onChange={(e) => setNewLessonTime(e.target.value)}
+                          className="w-full bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                        />
+                      </div>
+                      <div className="col-span-1">
+                        <label className="text-[9px] text-slate-400 block mb-0.5">Hours (Std: 2)</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={6}
+                          value={newLessonHours}
+                          onChange={(e) => setNewLessonHours(parseInt(e.target.value) || 2)}
+                          className="w-full bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!newLessonTitle.trim()) {
+                          toast.warning('Title Required', 'Please enter a lesson title or instructor name.');
+                          return;
+                        }
+                        addDrivingLesson({
+                          title: newLessonTitle.trim(),
+                          bookedDate: newLessonDate,
+                          bookedTime: newLessonTime,
+                          hours: newLessonHours,
+                        });
+                        toast.success('Driving Lesson Booked! ✓', `Scheduled for ${newLessonDate} at ${newLessonTime} (${newLessonHours} hrs).`);
+                        setNewLessonTitle('Bedford Automatic Lesson (Manoeuvres)');
+                      }}
+                      className="w-full py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs rounded-xl uppercase tracking-wider transition-all shadow-[0_0_12px_rgba(6,182,212,0.3)] cursor-pointer"
+                    >
+                      + Book Driving Lesson & Sync ({newLessonHours} Hrs)
+                    </button>
+                  </div>
 
-                      {!lesson.completed && (
-                        <div className="mt-2.5 pt-2 border-t border-slate-800 space-y-2">
-                          {reflectingLessonId === lesson.id ? (
-                            <div className="space-y-1.5">
-                              <textarea
-                                placeholder="Complete lesson reflection (e.g. Mastered reverse bay park & mirror-signal-manoeuvre checks)..."
-                                value={reflectionInput}
-                                onChange={(e) => setReflectionInput(e.target.value)}
-                                className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
-                                rows={2}
-                              />
-                              <div className="flex gap-2">
+                  {/* Lesson Log History & Reflections */}
+                  <div className="space-y-2 max-h-56 overflow-y-auto custom-scrollbar pr-1">
+                    {state.driving.lessons && state.driving.lessons.length > 0 ? (
+                      state.driving.lessons.map((lesson) => (
+                        <div
+                          key={lesson.id}
+                          className={`p-3 rounded-xl border text-xs transition-all ${
+                            lesson.completed
+                              ? 'bg-emerald-950/20 border-emerald-500/40 text-emerald-200'
+                              : 'bg-slate-900 border-slate-800 text-slate-300'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <strong className="text-white block text-xs">{lesson.title}</strong>
+                              <span className="text-[10px] text-cyan-300 block mt-0.5">
+                                📅 Booked: {lesson.bookedDate} at {lesson.bookedTime}
+                              </span>
+                              {lesson.completed ? (
+                                <div className="mt-1.5 p-2 rounded bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-300">
+                                  <strong>Reflection ✓:</strong> {lesson.reflectionNotes}
+                                </div>
+                              ) : (
+                                <span className="text-[10px] text-amber-300 font-bold block mt-1">
+                                  Status: Lesson Booked (Pending Completion & Reflection)
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex flex-col items-end gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => deleteDrivingLesson(lesson.id)}
+                                className="text-[10px] text-slate-500 hover:text-rose-400 font-bold px-1"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </div>
+
+                          {!lesson.completed && (
+                            <div className="mt-2.5 pt-2 border-t border-slate-800 space-y-2">
+                              {reflectingLessonId === lesson.id ? (
+                                <div className="space-y-1.5">
+                                  <textarea
+                                    placeholder="Complete lesson reflection (e.g. Mastered reverse bay park & mirror-signal-manoeuvre checks)..."
+                                    value={reflectionInput}
+                                    onChange={(e) => setReflectionInput(e.target.value)}
+                                    className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                                    rows={2}
+                                  />
+                                  <div className="flex gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        completeDrivingLesson(lesson.id, reflectionInput);
+                                        setReflectingLessonId(null);
+                                        setReflectionInput('');
+                                        toast.success('Lesson Completed & Reflected! ✓', 'Logged in driving analytics.');
+                                      }}
+                                      className="flex-1 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded text-[10px] uppercase"
+                                    >
+                                      Save & Complete ✓
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setReflectingLessonId(null)}
+                                      className="py-1.5 px-2.5 bg-slate-800 text-slate-300 rounded text-[10px]"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    completeDrivingLesson(lesson.id, reflectionInput);
-                                    setReflectingLessonId(null);
-                                    setReflectionInput('');
-                                    toast.success('Lesson Completed & Reflected! ✓', 'Logged in driving analytics.');
+                                    setReflectingLessonId(lesson.id);
+                                    setReflectionInput(lesson.reflectionNotes || '');
                                   }}
-                                  className="flex-1 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded text-[10px] uppercase"
+                                  className="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 rounded-lg font-bold text-[10px] uppercase flex items-center justify-center gap-1 cursor-pointer"
                                 >
-                                  Save & Complete ✓
+                                  <CheckSquare className="w-3.5 h-3.5" />
+                                  <span>Check Off & Complete Reflection</span>
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setReflectingLessonId(null)}
-                                  className="py-1.5 px-2.5 bg-slate-800 text-slate-300 rounded text-[10px]"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
+                              )}
                             </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setReflectingLessonId(lesson.id);
-                                setReflectionInput(lesson.reflectionNotes || '');
-                              }}
-                              className="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 rounded-lg font-bold text-[10px] uppercase flex items-center justify-center gap-1 cursor-pointer"
-                            >
-                              <CheckSquare className="w-3.5 h-3.5" />
-                              <span>Check Off & Complete Reflection</span>
-                            </button>
                           )}
                         </div>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <div className="p-3 text-slate-500 text-center text-xs">No driving lessons booked yet. Add your first lesson above.</div>
-                )}
-              </div>
+                      ))
+                    ) : (
+                      <div className="p-3 text-slate-500 text-center text-xs">No driving lessons booked yet. Add your first lesson above.</div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

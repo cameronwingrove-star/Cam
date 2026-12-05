@@ -52,7 +52,8 @@ export const PensionForecastCard: React.FC<Props> = ({ hook }) => {
 
   const handlePresetAge = (age: number) => {
     setTargetRetirementAge(age);
-    toast.info('Target Retirement Age Adjusted', `Simulating retirement at age ${age} (${1997 + age}).`);
+    const estYear = new Date().getFullYear() + Math.max(1, Math.round(age - pensionCalculations.currentAge));
+    toast.info('Target Retirement Age Adjusted', `Simulating retirement at age ${age} (~${estYear}).`);
   };
 
   const handleResetDefaults = () => {
@@ -79,11 +80,13 @@ export const PensionForecastCard: React.FC<Props> = ({ hook }) => {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-bold text-white text-sm uppercase tracking-wider font-mono flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-blue-400" />
+              <TrendingUp className="w-4 h-4 text-blue-400 shrink-0" />
               Pension & S&S ISA Compound Engine (Age {targetAge} Target)
             </h3>
             <span className="text-[10px] font-mono text-slate-400">
-              · Born 6 Apr 1997 · 5% Max Employer Match
+              {pensionCalculations.birthDateStr && pensionCalculations.birthDateStr !== 'Not set'
+                ? `· DOB ${pensionCalculations.birthDateStr} · 5% Max Employer Match`
+                : '· 5% Max Employer Match'}
             </span>
           </div>
           <p className="text-[11px] text-slate-400 font-mono mt-0.5">
