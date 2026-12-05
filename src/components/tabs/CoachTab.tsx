@@ -24,6 +24,7 @@ import { mobileHaptics } from '../../services/mobileHaptics';
 import { mobileSpeech } from '../../services/mobileSpeech';
 import { useToast } from '../toast/ToastContext';
 import { GeminiAppModal } from '../common/GeminiAppModal';
+import { SimpleMarkdown } from '../common/SimpleMarkdown';
 import { copyAndPrepareGeminiApp } from '../../services/geminiDeepLink';
 
 interface Props {
@@ -50,7 +51,7 @@ ${
 }
 
 💰 **Financial Forensic Engine**
-• Real-time auditing of your £705/wk wage allocation and staged pot evolutions.
+• Real-time auditing of your weekly wage allocation and staged pot evolutions.
 • Compound growth forecasting to **Retirement Age 63**.
 
 🥗 **Shift Discipline & Biometrics**
@@ -68,6 +69,7 @@ export const CoachTab: React.FC<Props> = ({ hook }) => {
   const isPracticalPassed = Boolean(
     state.testingUnlockMode || state.driving.practicalPassed
   );
+  const carVaultTarget = state.carVaultTarget || 3000;
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     // Try to load from session storage for persistence within session
@@ -239,12 +241,12 @@ export const CoachTab: React.FC<Props> = ({ hook }) => {
 
   const handleOpenInGeminiApp = async () => {
     const securedHousesCount = (state.securedHouseViewings || []).filter((h) => h.viewingSecured).length;
-    const prompt = `Conduct an in-depth forensic analysis for Cameron Wingrove in Synergy System:
+    const prompt = `Conduct an in-depth forensic analysis in Synergy System:
 • Lifecycle Stage: ${state.currentLifecycleStage}
 • Property: £${state.depositCapital.toLocaleString()} / £${(state.depositTarget || 25000).toLocaleString()} Deposit, £${state.emergencyFund || 0} Emergency Buffer${isDepositSecured ? `, ${securedHousesCount} Viewings Secured` : ''}
 • Mobility: ${state.driving.hoursLogged}/30 Automatic Hours, TheoryPassed=${state.driving.theoryPassed}, PracticalPassed=${state.driving.practicalPassed}
-• Car Vault: Day ${state.vaultDay}/365 (£${hook.vault.vaultBuyingPower.toFixed(2)})
-• Pension & ISA: S&S ISA £${state.pension?.stocksIsaBalance}, Workplace Pension £${state.pension?.workplacePensionBalance} (Target Age 63)
+• Car Vault: £${(state.carVaultBalance || hook.vault.vaultBuyingPower).toFixed(2)} / £${carVaultTarget.toLocaleString()}
+• Pension & ISA: S&S ISA £${state.pension?.stocksIsaBalance}, Workplace Pension £${state.pension?.workplacePensionBalance} (Target Age ${state.pension?.targetRetirementAge || 63})
 • Night Shifts: 00:15 / 04:30 / 11:30 gates, 14:00-20:30 daytime sleep window.
 
 Please provide strategic execution directives and answers.`;
@@ -261,7 +263,7 @@ Please provide strategic execution directives and answers.`;
       : { label: '💷 Review Deposit Velocity', prompt: `Analyse my £25,000 house deposit pacing (currently £${state.depositCapital.toLocaleString()}). At my current joint surplus, when exactly will I hit the milestone?` },
     { label: '📈 Stress-Test Pension 63', prompt: 'Perform a complex stress-test on my Retirement Age 63 compounding. What happens if I increase my Workplace Pension contribution by 2% now?' },
     isPracticalPassed
-      ? { label: '🚗 Search Automatic Car Listings', prompt: 'Gemini, use Google Search grounding to find reliable automatic cars under £3,340 in Bedfordshire. Check for common MOT advisories like timing chains or suspension for suggested models.' }
+      ? { label: '🚗 Search Automatic Car Listings', prompt: `Gemini, use Google Search grounding to find reliable automatic cars under £${carVaultTarget.toLocaleString()} in Bedfordshire. Check for common MOT advisories like timing chains or suspension for suggested models.` }
       : { label: '🚦 Bedford Test Centre Strategy', prompt: `Analyse my Bedford automatic driving roadmap (${state.driving.hoursLogged}/30 hrs). What should I prioritize to clear the practical test on the first attempt?` },
     { label: '🛌 Circadian Sleep Audit', prompt: 'Review my 14:00-20:30 sleep window adherence and 01:00 AM night shift cortisol management. Suggest recovery protocols for the upcoming shift block.' },
   ];
@@ -271,21 +273,17 @@ Please provide strategic execution directives and answers.`;
       {/* Dynamic Gemini Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-3 shrink-0">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-slate-900 border-2 border-emerald-500/50 flex items-center justify-center text-emerald-400 shadow-[0_0_20px_rgba(57,255,20,0.2)] shrink-0 relative overflow-hidden group">
-            <div className="absolute inset-0 bg-emerald-500/10 animate-pulse" />
+          <div className="w-12 h-12 rounded-2xl bg-slate-900 border-2 border-emerald-500/50 flex items-center justify-center text-emerald-400 shrink-0 relative overflow-hidden group">
             <Bot className="w-6 h-6 relative z-10 group-hover:scale-110 transition-transform" />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-lg sm:text-xl font-black text-white uppercase tracking-tighter">
-                Synergy GEMINI CORE
+                Synergy AI Coach
               </h2>
               <div className="flex gap-1">
                 <span className="text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-black tracking-widest">
-                  4 ARGON
-                </span>
-                <span className="text-[9px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 font-black tracking-widest">
-                  3.8 FLASH
+                  GEMINI
                 </span>
               </div>
             </div>
@@ -295,56 +293,59 @@ Please provide strategic execution directives and answers.`;
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleResetChat}
-            className="px-3 py-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-400 hover:text-white text-xs rounded-xl flex items-center gap-2 transition-all cursor-pointer"
+            className="px-3 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white text-xs rounded-xl flex items-center gap-2 transition-all cursor-pointer"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Reset Link</span>
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+            <span>Reset</span>
           </button>
 
           <button
             type="button"
             onClick={handleOpenInGeminiApp}
-            className="px-3 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer shadow-lg shadow-emerald-500/5"
+            className="px-3 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer"
           >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span>Open Advanced Chat ↗</span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+            <span>Open Gemini App ↗</span>
           </button>
         </div>
       </div>
 
-      {/* Expert Persona Selection Hub */}
-      <div className="flex items-center gap-2.5 overflow-x-auto pb-1 shrink-0 font-mono no-scrollbar">
-        <span className="text-[10px] text-slate-500 uppercase font-black shrink-0 tracking-widest">PERSONA_CORE:</span>
+      {/* Expert Persona Selection Hub (wraps cleanly on mobile) */}
+      <div className="flex flex-wrap items-center gap-2 pb-1 shrink-0 font-mono">
+        <span className="text-[10px] text-slate-500 uppercase font-black shrink-0 tracking-widest">Persona:</span>
         <button
+          type="button"
           onClick={() => setActivePersona('executive')}
-          className={`px-3 py-1.5 rounded-xl text-[10px] font-black transition-all border shrink-0 cursor-pointer uppercase tracking-wider ${
+          className={`px-3 py-1.5 rounded-xl text-[10px] font-black transition-all border cursor-pointer uppercase tracking-wider ${
             activePersona === 'executive'
-              ? 'bg-blue-500/20 border-blue-400 text-blue-300 shadow-[0_0_15px_rgba(59,130,246,0.3)]'
-              : 'bg-slate-950 border-slate-800 text-slate-500 hover:text-white'
+              ? 'bg-blue-500/20 border-blue-400 text-blue-300'
+              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
           }`}
         >
           🏛️ Executive
         </button>
         <button
+          type="button"
           onClick={() => setActivePersona('drill')}
-          className={`px-3 py-1.5 rounded-xl text-[10px] font-black transition-all border shrink-0 cursor-pointer uppercase tracking-wider ${
+          className={`px-3 py-1.5 rounded-xl text-[10px] font-black transition-all border cursor-pointer uppercase tracking-wider ${
             activePersona === 'drill'
-              ? 'bg-rose-500/20 border-rose-400 text-rose-300 shadow-[0_0_15px_rgba(244,63,94,0.3)]'
-              : 'bg-slate-950 border-slate-800 text-slate-500 hover:text-white'
+              ? 'bg-rose-500/20 border-rose-400 text-rose-300'
+              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
           }`}
         >
-          ⚡ Drill_Sergeant
+          ⚡ Drill Sergeant
         </button>
         <button
+          type="button"
           onClick={() => setActivePersona('medic')}
-          className={`px-3 py-1.5 rounded-xl text-[10px] font-black transition-all border shrink-0 cursor-pointer uppercase tracking-wider ${
+          className={`px-3 py-1.5 rounded-xl text-[10px] font-black transition-all border cursor-pointer uppercase tracking-wider ${
             activePersona === 'medic'
-              ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-              : 'bg-slate-950 border-slate-800 text-slate-500 hover:text-white'
+              ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
           }`}
         >
           🛌 Medic
@@ -352,44 +353,41 @@ Please provide strategic execution directives and answers.`;
       </div>
 
       {/* Main Forensic Chat Terminal */}
-      <div className="flex-1 flex flex-col min-h-0 overflow-hidden relative bg-slate-950/60 border border-slate-800/80 rounded-3xl backdrop-blur-xl">
+      <div className="flex-1 flex flex-col min-h-[52vh] overflow-hidden relative bg-slate-950/60 border border-slate-800/80 rounded-3xl backdrop-blur-xl">
         {/* Messages Thread */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 space-y-6 flex flex-col">
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 space-y-5 flex flex-col">
           {messages.map((msg) => {
             const isUser = msg.role === 'user';
             return (
               <div
                 key={msg.id}
-                className={`flex items-start gap-4 max-w-[95%] sm:max-w-[85%] ${
+                className={`flex items-start gap-3 max-w-[95%] sm:max-w-[85%] ${
                   isUser ? 'ml-auto flex-row-reverse' : ''
                 }`}
               >
                 <div
-                  className={`w-9 h-9 rounded-2xl flex items-center justify-center font-mono font-black text-[10px] shrink-0 border transition-all ${
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center font-mono font-black text-[10px] shrink-0 border ${
                     isUser
-                      ? 'bg-emerald-500 border-emerald-400 text-black shadow-[0_0_15px_rgba(16,185,129,0.2)]'
+                      ? 'bg-emerald-500 border-emerald-400 text-black'
                       : 'bg-slate-900 border-slate-700 text-emerald-400'
                   }`}
                 >
-                  {isUser ? 'USR' : 'GEM'}
+                  {isUser ? 'YOU' : 'AI'}
                 </div>
 
                 <div
-                  className={`p-4 sm:p-5 rounded-[2rem] text-xs sm:text-[13.5px] leading-relaxed space-y-3 transition-all relative group ${
+                  className={`p-3.5 sm:p-4 rounded-2xl text-xs sm:text-[13.5px] leading-relaxed space-y-2 relative ${
                     isUser
                       ? 'bg-emerald-500/10 border border-emerald-500/30 text-white rounded-tr-none'
-                      : 'bg-slate-900/40 border border-slate-800/80 text-slate-200 rounded-tl-none'
+                      : 'bg-slate-900/60 border border-slate-800 text-slate-200 rounded-tl-none'
                   }`}
                 >
-                  {!isUser && (
-                    <div className="absolute -top-3 -left-2 px-2 py-0.5 bg-slate-900 border border-slate-800 rounded-lg text-[8px] font-black text-slate-500 uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">
-                      // GEMINI_OUTPUT_STREAM
-                    </div>
+                  {isUser ? (
+                    <div className="whitespace-pre-line text-white">{msg.content}</div>
+                  ) : (
+                    <SimpleMarkdown content={msg.content} className="font-sans" />
                   )}
-                  <div className="whitespace-pre-line prose prose-invert prose-emerald prose-sm max-w-none">
-                    {msg.content}
-                  </div>
-                  <div className={`text-[9px] font-bold font-mono tracking-widest ${isUser ? 'text-emerald-500/60' : 'text-slate-600'} text-right`}>
+                  <div className={`text-[9px] font-bold font-mono tracking-widest ${isUser ? 'text-emerald-500/60' : 'text-slate-500'} text-right`}>
                     {msg.timestamp}
                   </div>
                 </div>

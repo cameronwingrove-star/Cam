@@ -520,11 +520,11 @@ export const StageUpdateFinancialsHub: React.FC<Props> = ({ hook, onClose }) => 
                       : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
                   }`}
                 >
-                  {state.monzoFlexClearedThisMonth ? 'CLEARED' : 'DUE £600'}
+                  {state.monzoFlexClearedThisMonth ? 'CLEARED' : 'DUE £200'}
                 </span>
               </div>
               <p className="text-[11px] text-slate-300">
-                Monthly Monzo Flex installment: <strong>£600.00</strong>.
+                Monthly Monzo Flex installment: <strong>£{(state.personalBills['Monzo Flex'] ?? 200).toFixed(2)}</strong>.
               </p>
               {state.monzoFlexLastClearedDate && (
                 <p className="text-[10px] text-slate-400 mt-1">

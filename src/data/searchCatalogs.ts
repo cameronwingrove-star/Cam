@@ -263,7 +263,7 @@ const rawCars: Omit<CarListingItem, 'imageUrl' | 'gallery'>[] = [
     portalUrl:
       'https://www.autotrader.co.uk/car-search?postcode=MK401AA&radius=20&price-to=3000&transmission=Automatic&sort=mileage',
     description:
-      'Bulletproof Japanese Multidrive-S automatic with full 9-stamp service history, colour reversing camera, Bluetooth audio, £35/yr road tax, and 54.3 MPG combined. Leaves £344.75 buffer inside your £3,339.75 Car Vault for dashcam & full tank of fuel.',
+      'Bulletproof Japanese Multidrive-S automatic with full 9-stamp service history, colour reversing camera, Bluetooth audio, £35/yr road tax, and 54.3 MPG combined. Fits neatly inside your £3,000 Car Vault target.',
     inspectionSecured: false,
   },
   {
@@ -341,7 +341,7 @@ const rawCars: Omit<CarListingItem, 'imageUrl' | 'gallery'>[] = [
     portalUrl:
       'https://www.gumtree.com/search?search_category=cars&search_location=Bedford&max_price=3000&transmission=automatic',
     description:
-      'Lowest running costs in Bedfordshire: £844.75 under your £3,339.75 Car Vault cap! Smooth conventional automatic gearbox, heated mirrors, 4x electric windows, AUX/USB, and effortless bay/parallel parking across Bedford & Rushden.',
+      'Lowest running costs in Bedfordshire: £505 under your £3,000 Car Vault cap! Smooth conventional automatic gearbox, heated mirrors, 4x electric windows, AUX/USB, and effortless bay/parallel parking across Bedford & Rushden.',
     inspectionSecured: false,
   },
   {
@@ -640,13 +640,13 @@ Evaluate protein density, glycemic stability during manual warehouse work, sleep
     vectorLabel: 'V06 · Finance, Pots & Debt',
     typeLabel: 'Debt Burndown & Pots Snapshot',
     timestamp: state.monzoFlexLastClearedDate || 'Current Cycle',
-    title: `Monzo Flex (£600): ${state.monzoFlexClearedThisMonth ? 'CLEARED THIS MONTH ✓' : 'ACTIVE TARGET'} · Pots Total: £${Object.values(state.pots).reduce((a, b) => a + b, 0)}/wk`,
+    title: `Monzo Flex (£200): ${state.monzoFlexClearedThisMonth ? 'CLEARED THIS MONTH ✓' : 'ACTIVE TARGET'} · Pots Total: £${Object.values(state.pots).reduce((a, b) => a + b, 0)}/wk`,
     summary: `Active Pots: ${Object.entries(state.pots)
       .map(([k, v]) => `${k}: £${v}/wk`)
       .join(' · ')}`,
     statusBadge: state.monzoFlexClearedThisMonth ? 'MONZO CLEARED ✓' : 'DEBT FOCUS',
     aiExaminePrompt: `Perform a forensic audit of Vector 06 (Financial Engine, Pots & Debt):
-• Monzo Flex (£600): ${state.monzoFlexClearedThisMonth ? 'Cleared' : 'Pending'}
+• Monzo Flex (£200): ${state.monzoFlexClearedThisMonth ? 'Cleared' : 'Pending'}
 • Weekly Pots: ${JSON.stringify(state.pots)}
 • Joint Bills: ${JSON.stringify(state.jointBills)}
 • Personal Bills: ${JSON.stringify(state.personalBills)}

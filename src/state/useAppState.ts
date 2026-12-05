@@ -73,6 +73,7 @@ import {
   auth,
   loginWithGoogle,
   logoutUser,
+  isAuthorizedOwnerEmail,
   saveUserStateToCloud,
   fetchUserStateFromCloud,
   getAccessToken,
@@ -703,29 +704,20 @@ export const ALL_SCHEDULED_TASKS: DailyWeeklyTaskItem[] = [
 const initialScheduledTasks: DailyWeeklyTaskItem[] = ALL_SCHEDULED_TASKS;
 
 const initialPensionState: PensionState = {
-  birthDate: '1997-04-06',
+  birthDate: '',
   targetRetirementAge: 63,
-  stocksIsaBalance: 908,
-  stocksIsaWeekly: 25,
-  stocksIsaTargetPostHouse: 100,
-  workplacePensionBalance: 8642,
-  workplacePensionWeekly: 82, // 5% employee + 5% employer match
-  workplaceContributionPct: 5,
-  workplaceMatchPct: 5,
-  workplaceTargetPctPostHouse: 10,
-  workplaceEmployerPostHousePct: 5,
-  workplacePostHouseWeekly: 123, // 10% employee (£82) + 5% max employer match (£41)
-  history: [
-    {
-      id: 'pension-base-1',
-      date: 'Oct 2026 (Baseline)',
-      stocksIsaBalance: 908,
-      workplacePensionBalance: 8642,
-      totalCombined: 9550,
-      notes: 'Initial recorded baseline. Phase 1 active (£107/wk combined accumulation).',
-    },
-  ],
-  lastUpdated: new Date().toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }),
+  stocksIsaBalance: 0,
+  stocksIsaWeekly: 0,
+  stocksIsaTargetPostHouse: 0,
+  workplacePensionBalance: 0,
+  workplacePensionWeekly: 0,
+  workplaceContributionPct: 0,
+  workplaceMatchPct: 0,
+  workplaceTargetPctPostHouse: 0,
+  workplaceEmployerPostHousePct: 0,
+  workplacePostHouseWeekly: 0,
+  history: [],
+  lastUpdated: '',
 };
 
 const todayInitialKey = getTodayDateKey();
@@ -742,12 +734,12 @@ const initialAppState: AppState = {
   preOneIncomePots: null,
   vilpaCount: 0,
   waterGlasses: 0,
-  transferHusband: 150,
-  yourGrossAnnualSalary: 44500,
-  husbandAnnualSalary: 35000,
+  transferHusband: 0,
+  yourGrossAnnualSalary: 0,
+  husbandAnnualSalary: 0,
   borrowingCalculatorRatePct: 5.51,
   borrowingCalculatorTermYears: 30,
-  borrowingCalculatorPropertyPrice: 195000,
+  borrowingCalculatorPropertyPrice: 0,
   borrowingCalculatorMultiplier: 4.5,
   liveUkMortgageRates: {
     boeBaseRatePct: 3.75,
@@ -777,73 +769,49 @@ const initialAppState: AppState = {
       },
     ],
   },
-  depositCapital: 11900,
+  depositCapital: 0,
   depositTarget: 25000,
   houseDepositBreakdown: {
-    myLifetimeIsa: 5000,
-    husbandLifetimeIsa: 4400,
-    myCashIsa: 2500,
+    myLifetimeIsa: 0,
+    husbandLifetimeIsa: 0,
+    myCashIsa: 0,
   },
-  emergencyFund: 1150,
+  emergencyFund: 0,
   emergencyFundTarget: 3000,
-  emergencyFundJointWeekly: 45,
+  emergencyFundJointWeekly: 0,
   emergencyFundExcluded: false,
-  emergencyFundUserWeekly: 30.5,
-  emergencyFundHusbandWeekly: 14.5,
-  furnitureStash: 1250,
+  emergencyFundUserWeekly: 0,
+  emergencyFundHusbandWeekly: 0,
+  furnitureStash: 0,
   furnitureTarget: 3000,
-  furnitureVaultPersonalWeekly: 35,
-  furnitureVaultJointWeekly: 35,
+  furnitureVaultPersonalWeekly: 0,
+  furnitureVaultJointWeekly: 0,
   furnitureVaultExcluded: false,
-  furnitureVaultUserWeekly: 23.7,
-  furnitureVaultHusbandWeekly: 11.3,
+  furnitureVaultUserWeekly: 0,
+  furnitureVaultHusbandWeekly: 0,
   carVaultBalance: 0,
   carVaultTarget: 3000,
-  carVaultPersonalWeekly: 35,
+  carVaultPersonalWeekly: 0,
   carVaultExcluded: false,
-  pots: {
-    'Personal Bills Pot': 174,
-    'Travel Pot': 58,
-    'Driving Pot': 55,
-    'Entertainment': 45,
-    'Furniture Vault': 35,
-    'Car Vault': 35,
-  },
-  jointBills: {
-    'Rent': 578,
-    'Council Tax': 180,
-    'Gas & Elec': 75,
-    'Sky TV': 46,
-    'Broadband': 23.99,
-    'TV License': 12.5,
-    'Water': 40,
-    'Phones': 60,
-    'Food Pot': 395,
-  },
-  personalBills: {
-    'Loan': 282,
-    'Monzo Flex': 200,
-    'Google Storage': 9.49,
-    'Microsoft 365': 8.49,
-    'HP Ink': 6.49,
-    "0% Credit Card (Feb '27)": 150,
-  },
+  pots: {},
+  jointBills: {},
+  personalBills: {},
   paidOffDebts: {},
-  creditCardBalance: 3500,
+  creditCardBalance: 0,
   creditCardCleared: false,
   monzoFlexClearedThisMonth: false,
   monzoFlexLastClearedDate: undefined,
   pension: initialPensionState,
   goalsChecklists: {
-    g1: { s1: true, s2: true, s3: false, s4: false, s5: false },
+    g1: { s1: false, s2: false, s3: false, s4: false, s5: false },
     g2: { s1: false, s2: false, s3: false, s4: false },
     g3: { s1: false, s2: false, s3: false },
-    g4: { s1: true, s2: false, s3: false },
-    g5: { s1: true, s2: false, s3: false },
-    g6: { s1: true, s2: false, s3: false },
+    g4: { s1: false, s2: false, s3: false },
+    g5: { s1: false, s2: false, s3: false },
+    g6: { s1: false, s2: false, s3: false },
   },
   houseBuyingSteps: {
-    hb1: true,
+    hb1: false,
     hb2: false,
     hb3: false,
     hb4: false,
@@ -856,171 +824,38 @@ const initialAppState: AppState = {
     practicalBooked: false,
     practicalPassed: false,
     carAcquired: false,
-    hoursLogged: 4,
-    theoryStudyBlocks: [
-      {
-        id: 'study-block-seed-1',
-        title: 'Highway Code Rules, Road Signs & CGI Hazard Clips',
-        date: todayInitialKey,
-        scheduledTime: '19:30',
-        durationMins: 45,
-        studyCompleted: true,
-        mockCompleted: false,
-        notes: 'Completed 45-min Highway Code & road signs study block — ready to log DVSA mock test scores.',
-        timestamp: new Date().toISOString(),
-      },
-    ],
+    hoursLogged: 0,
+    theoryStudyBlocks: [],
     mockTheoryTests: [],
     manoeuvres: {
       parallelPark: false,
       bayParkForward: false,
       bayParkReverse: false,
       pullUpRight: false,
-      emergencyStop: true,
+      emergencyStop: false,
       spiralRoundabouts: false,
-      independentSatNav: true,
+      independentSatNav: false,
       showMeTellMe: false,
     },
   },
-  vaultDay: 1,
-  vaultCompletedDays: [1, 2, 3],
-  dietGates: { m1: true, m2: false, m3: false, lastCheckedDate: todayInitialKey },
-  dailyNutritionLogs: [
-    {
-      id: 'dnl-seed-1',
-      dateKey: todayInitialKey,
-      dateLabel: new Date().toLocaleDateString('en-GB', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      }),
-      dayType: isShiftDayOfWeek() ? 'shift-day' : 'day-off',
-      m1: true,
-      m2: false,
-      m3: false,
-      waterGlasses: 4,
-      notes: '00:15 Pre-shift high-protein oats & whey locked in prior to AMXL shift.',
-      timestamp: new Date().toISOString(),
-    },
-  ],
-  dailyShiftVectors: {
-    [todayInitialKey]: {
-      dateKey: todayInitialKey,
-      dayLabel: new Date().toLocaleDateString('en-GB', { weekday: 'short' }),
-      isShiftDay: isShiftDayOfWeek(),
-      v4_m1: true,
-      v4_m2: false,
-      v4_m3: false,
-      v5_decomp: true,
-      v5_vilpa: false,
-      v5_micro: true,
-      v2_study_mock: false,
-      updatedAt: new Date().toISOString(),
-    },
-  },
+  vaultDay: 0,
+  vaultCompletedDays: [],
+  dietGates: { m1: false, m2: false, m3: false, lastCheckedDate: todayInitialKey },
+  dailyNutritionLogs: [],
+  dailyShiftVectors: {},
   scheduledTasks: initialScheduledTasks,
   workouts: { decomp: false, baseline: false },
   workoutHistory: [],
-  microWorkouts: [
-    {
-      id: 'mw-seed-1',
-      name: '5-Min Night Shift Decompression',
-      category: 'decompression',
-      durationMinutes: 5,
-      sets: 1,
-      reps: 4,
-      calories: 32,
-      notes: 'Child pose, cat-cow, hamstring stretches after 11.5hr shift',
-      timestamp: new Date(Date.now() - 86400000).toISOString(),
-      dateFormatted: 'Yesterday at 12:15',
-    },
-    {
-      id: 'mw-seed-2',
-      name: 'Stair Interval Sprints (AMXL)',
-      category: 'vilpa',
-      durationMinutes: 4,
-      sets: 3,
-      reps: 16,
-      calories: 48,
-      notes: 'Quick high-tempo flights during 05:00 break',
-      timestamp: new Date(Date.now() - 43200000).toISOString(),
-      dateFormatted: 'Today at 05:10',
-    },
-  ],
+  microWorkouts: [],
   auditHistory: [],
   reflectionReports: [],
-  dailyProgressLogs: [
-    {
-      id: 'dp-seed-1',
-      date: new Date(Date.now() - 86400000).toLocaleDateString('en-GB', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-      }),
-      timestamp: new Date(Date.now() - 86400000).toISOString(),
-      goalsAdvanced: ['Vector 01: Property (£139.51 Surplus Transfer)', 'Vector 05: Conditioning (VILPA Stair Flight)'],
-      wins: 'Consistently logged shift nutrition gates with zero takeaway relapse.',
-      energy: 8,
-      notes: 'Paced energy well across 11.5hr shift. S&S ISA £25 automated transfer complete.',
-      dayType: isShiftDayOfWeek() ? 'shift-day' : 'day-off',
-    },
-  ],
-  mealLogs: [
-    {
-      id: 'meal-seed-1',
-      date: 'Mon, 00:15',
-      dateKey: todayInitialKey,
-      entry: 'Oats, banoffee whey isolate, chia seeds & black coffee before AMXL shift',
-      dayType: 'shift-day',
-      category: 'pre-shift',
-      macroTags: ['High Protein', 'Complex Carbs'],
-    },
-    {
-      id: 'meal-seed-2',
-      date: 'Mon, 04:30',
-      dateKey: todayInitialKey,
-      entry: '200g Greek yogurt, mixed berries & 25g roasted almonds on break',
-      dayType: 'shift-day',
-      category: 'on-shift-snack',
-      macroTags: ['High Protein', 'Micronutrients/Veg'],
-    },
-    {
-      id: 'meal-seed-3',
-      date: 'Fri, 13:00',
-      dateKey: todayInitialKey,
-      entry: 'Grilled chicken breast wrap, avocado, spinach salad & sweet potato wedges',
-      dayType: 'day-off',
-      category: 'off-lunch',
-      macroTags: ['High Protein', 'Complex Carbs', 'Micronutrients/Veg'],
-    },
-  ],
+  dailyProgressLogs: [],
+  mealLogs: [],
   dailySteps: 0,
   stepHistory: [],
-  securedHouseViewings: DEFAULT_HOUSE_SEARCH_RESULTS,
-  carSearchShortlist: DEFAULT_CAR_SEARCH_RESULTS,
-  actionJournal: [
-    {
-      id: 'act-seed-1',
-      timestamp: new Date().toLocaleString('en-GB'),
-      dateKey: todayInitialKey,
-      vector: 'V01',
-      category: 'Deposit & Emergency Shield',
-      title: 'Weekly Joint Surplus & Deposit Baseline Verified',
-      detail: '£11,900 Deposit Capital & joint surplus flow active toward £25,000 target.',
-      metricsSnapshot: 'Deposit: £11,900 / £25,000',
-    },
-    {
-      id: 'act-seed-2',
-      timestamp: new Date().toLocaleString('en-GB'),
-      dateKey: todayInitialKey,
-      vector: 'V04',
-      category: 'Shift Nutrition Gate 1',
-      title: '00:15 Pre-Shift High-Protein Meal Gate Locked',
-      detail: 'Oats, banoffee whey isolate & chia seeds consumed prior to 01:00 AMXL shift.',
-      metricsSnapshot: 'Gate 1: SEALED · Water: 1.0L',
-    },
-  ],
+  securedHouseViewings: [],
+  carSearchShortlist: [],
+  actionJournal: [],
   startupChecklist: {
     dateKey: todayInitialKey,
     step1ScheduleConfirmed: false,
@@ -1028,11 +863,11 @@ const initialAppState: AppState = {
     step3DailyWinLogged: false,
     step4WeeklyGovernanceVerified: false,
   },
-  pushRemindersEnabled: true,
+  pushRemindersEnabled: false,
   notificationSettings: defaultNotificationSettings,
   audioEnabled: true,
   hapticsEnabled: true,
-  ttsEnabled: true,
+  ttsEnabled: false,
   systemVolume: 85,
   isAODActive: false,
   isRecentsOpen: false,
@@ -1040,7 +875,7 @@ const initialAppState: AppState = {
   userXP: 0,
   userLevel: 1,
   achievements: [],
-  matrixLogs: [{ id: 'log-seed-1', msg: 'Neural System Initialized. Protocol Active.', time: new Date().toLocaleTimeString(), type: 'info' }],
+  matrixLogs: [],
   themeMode: 'digital',
   deviceFrame: 'fullscreen',
   pulledCalendarEvents: [],
@@ -1280,17 +1115,8 @@ function normalizeHydratedState(parsed: Partial<AppState> | null | undefined, ba
   const mergedPots: Record<string, number> = { ...base.pots, ...(parsed.pots || {}) };
   if (!isCarSecuredHydrated) {
     delete mergedPots['Car Running Costs'];
-    if (!('Travel Pot' in mergedPots) || mergedPots['Travel Pot'] === 0) {
-      mergedPots['Travel Pot'] = 58;
-    }
-    if (!('Driving Pot' in mergedPots) || mergedPots['Driving Pot'] === 0) {
-      mergedPots['Driving Pot'] = 55;
-    }
   } else {
     delete mergedPots['Travel Pot'];
-    if (!('Car Running Costs' in mergedPots) || mergedPots['Car Running Costs'] === 0) {
-      mergedPots['Car Running Costs'] = 65;
-    }
   }
 
   if (!isHouseSecuredHydrated) {
@@ -1301,14 +1127,12 @@ function normalizeHydratedState(parsed: Partial<AppState> | null | undefined, ba
   // Remove legacy challenge balance pot key if present
   delete mergedPots['Car Vault (Active in Jan)'];
 
-  // Automatically adjust Furniture Vault and Car Vault in weekly personal pots
-  const fvWeekly = parsed.furnitureVaultPersonalWeekly ?? base.furnitureVaultPersonalWeekly ?? 35;
-  const fvExcluded = parsed.furnitureVaultExcluded !== undefined ? Boolean(parsed.furnitureVaultExcluded) : false;
-  mergedPots['Furniture Vault'] = fvExcluded ? 0 : (mergedPots['Furniture Vault'] !== undefined && mergedPots['Furniture Vault'] > 0 ? mergedPots['Furniture Vault'] : fvWeekly);
-
-  const cvWeekly = parsed.carVaultPersonalWeekly ?? base.carVaultPersonalWeekly ?? 35;
-  const cvExcluded = parsed.carVaultExcluded !== undefined ? Boolean(parsed.carVaultExcluded) : false;
-  mergedPots['Car Vault'] = cvExcluded ? 0 : (mergedPots['Car Vault'] !== undefined && mergedPots['Car Vault'] > 0 ? mergedPots['Car Vault'] : cvWeekly);
+  if (parsed.furnitureVaultExcluded && 'Furniture Vault' in mergedPots) {
+    mergedPots['Furniture Vault'] = 0;
+  }
+  if (parsed.carVaultExcluded && 'Car Vault' in mergedPots) {
+    mergedPots['Car Vault'] = 0;
+  }
 
   const mergedPersonalBills: Record<string, number> = {
     ...base.personalBills,
@@ -1319,25 +1143,6 @@ function normalizeHydratedState(parsed: Partial<AppState> | null | undefined, ba
     ...(parsed.paidOffDebts || {}),
   };
 
-  // Reactivate Monzo Flex and ensure it is set at £200/month per user specification
-  delete mergedPaidOffDebts['Monzo Flex'];
-  mergedPersonalBills['Monzo Flex'] = 200;
-
-  // Ensure 0% Credit Card has an active monthly repayment unless explicitly marked cleared
-  const isCCCleared = Boolean(parsed.creditCardCleared) || Boolean(mergedPaidOffDebts["0% Credit Card (Feb '27)"]);
-  if (!isCCCleared) {
-    if (!mergedPersonalBills["0% Credit Card (Feb '27)"] || mergedPersonalBills["0% Credit Card (Feb '27)"] === 0) {
-      mergedPersonalBills["0% Credit Card (Feb '27)"] = 150;
-    }
-  }
-
-  // Realign Personal Bills Pot if it was on legacy values (£231, £92.53, or unadjusted £139 without CC)
-  if (mergedPots['Personal Bills Pot'] === 231 || mergedPots['Personal Bills Pot'] === 92.53 || mergedPots['Personal Bills Pot'] === 139) {
-    const ccVal = isCCCleared ? 0 : (mergedPersonalBills["0% Credit Card (Feb '27)"] ?? 150);
-    const ccWeekly = Math.round(ccVal / 4.333);
-    mergedPots['Personal Bills Pot'] = 139 + ccWeekly;
-  }
-
   const merged: AppState = {
     ...base,
     ...parsed,
@@ -1345,8 +1150,8 @@ function normalizeHydratedState(parsed: Partial<AppState> | null | undefined, ba
     workDayOverride: parsed.workDayOverride || base.workDayOverride || 'auto',
     dayOverrides: parsed.dayOverrides && typeof parsed.dayOverrides === 'object' ? parsed.dayOverrides : {},
     preOneIncomePots: parsed.preOneIncomePots || null,
-    yourGrossAnnualSalary: parsed.yourGrossAnnualSalary ?? base.yourGrossAnnualSalary ?? 44500,
-    husbandAnnualSalary: parsed.husbandAnnualSalary ?? base.husbandAnnualSalary ?? 35000,
+    yourGrossAnnualSalary: parsed.yourGrossAnnualSalary ?? base.yourGrossAnnualSalary ?? 0,
+    husbandAnnualSalary: parsed.husbandAnnualSalary ?? base.husbandAnnualSalary ?? 0,
     borrowingCalculatorRatePct:
       parsed.borrowingCalculatorRatePct &&
       parsed.borrowingCalculatorRatePct !== 4.48 &&
@@ -1355,7 +1160,7 @@ function normalizeHydratedState(parsed: Partial<AppState> | null | undefined, ba
         : 5.51,
     borrowingCalculatorTermYears: parsed.borrowingCalculatorTermYears ?? base.borrowingCalculatorTermYears ?? 30,
     borrowingCalculatorPropertyPrice:
-      parsed.borrowingCalculatorPropertyPrice ?? base.borrowingCalculatorPropertyPrice ?? 195000,
+      parsed.borrowingCalculatorPropertyPrice ?? base.borrowingCalculatorPropertyPrice ?? 0,
     borrowingCalculatorMultiplier: parsed.borrowingCalculatorMultiplier ?? base.borrowingCalculatorMultiplier ?? 4.5,
     liveUkMortgageRates:
       parsed.liveUkMortgageRates &&
@@ -1366,7 +1171,7 @@ function normalizeHydratedState(parsed: Partial<AppState> | null | undefined, ba
         ? parsed.liveUkMortgageRates
         : base.liveUkMortgageRates,
     houseDepositBreakdown: (() => {
-      const cap = parsed.depositCapital ?? base.depositCapital ?? 11900;
+      const cap = parsed.depositCapital ?? base.depositCapital ?? 0;
       const savedBd = parsed.houseDepositBreakdown;
       if (
         savedBd &&
@@ -1378,7 +1183,6 @@ function normalizeHydratedState(parsed: Partial<AppState> | null | undefined, ba
         if (Math.abs(sum - cap) <= 1) {
           return savedBd;
         }
-        // Adjust myCashIsa by the delta if depositCapital was updated directly
         const diff = cap - (savedBd.myLifetimeIsa + savedBd.husbandLifetimeIsa);
         if (diff >= 0) {
           return {
@@ -1387,29 +1191,28 @@ function normalizeHydratedState(parsed: Partial<AppState> | null | undefined, ba
           };
         }
       }
-      // Default proportional split across My LISA (~42%), Husband's LISA (~37%), My Cash ISA (~21%)
-      const myLisa = Math.round(cap * 0.42);
-      const husbandLisa = Math.round(cap * 0.37);
-      const cashIsa = Math.max(0, Math.round((cap - myLisa - husbandLisa) * 100) / 100);
+      if (cap <= 0) {
+        return { myLifetimeIsa: 0, husbandLifetimeIsa: 0, myCashIsa: 0 };
+      }
       return {
-        myLifetimeIsa: myLisa,
-        husbandLifetimeIsa: husbandLisa,
-        myCashIsa: cashIsa,
+        myLifetimeIsa: 0,
+        husbandLifetimeIsa: 0,
+        myCashIsa: Math.round(cap * 100) / 100,
       };
     })(),
-    emergencyFund: parsed.emergencyFund ?? base.emergencyFund ?? 1000,
+    emergencyFund: parsed.emergencyFund ?? base.emergencyFund ?? 0,
     emergencyFundTarget: parsed.emergencyFundTarget ?? base.emergencyFundTarget ?? 3000,
     pots: mergedPots,
     jointBills: { ...base.jointBills, ...(parsed.jointBills || {}) },
     personalBills: mergedPersonalBills,
     paidOffDebts: mergedPaidOffDebts,
-    creditCardBalance: parsed.creditCardBalance ?? base.creditCardBalance ?? 3500,
+    creditCardBalance: parsed.creditCardBalance ?? base.creditCardBalance ?? 0,
     creditCardCleared: parsed.creditCardCleared ?? base.creditCardCleared ?? false,
-    monzoFlexClearedThisMonth: false,
+    monzoFlexClearedThisMonth:
+      parsed.monzoFlexClearedThisMonth ?? base.monzoFlexClearedThisMonth ?? false,
     goalsChecklists: (() => {
       const mergedG2 = { ...base.goalsChecklists.g2, ...(parsed.goalsChecklists?.g2 || {}) };
       const mergedG6 = { ...base.goalsChecklists.g6, ...(parsed.goalsChecklists?.g6 || {}) };
-      mergedG6.s2 = false; // Monzo Flex active at £200/mo, not cleared
       const hasTheoryPassed = Boolean(
         parsed.driving?.theoryPassed || parsed.driving?.theoryTestResult === 'pass'
       );
@@ -1509,13 +1312,12 @@ function normalizeHydratedState(parsed: Partial<AppState> | null | undefined, ba
       ...initialPensionState,
       ...(base.pension || {}),
       ...(parsed.pension || {}),
-      birthDate: parsed.pension?.birthDate || base.pension?.birthDate || initialPensionState.birthDate,
+      birthDate: parsed.pension?.birthDate ?? base.pension?.birthDate ?? '',
       targetRetirementAge: parsed.pension?.targetRetirementAge || 63,
-      workplaceEmployerPostHousePct: 5,
+      workplaceEmployerPostHousePct:
+        parsed.pension?.workplaceEmployerPostHousePct ?? base.pension?.workplaceEmployerPostHousePct ?? 5,
       workplacePostHouseWeekly:
-        parsed.pension?.workplacePostHouseWeekly && parsed.pension?.workplacePostHouseWeekly !== 164
-          ? parsed.pension.workplacePostHouseWeekly
-          : 123,
+        parsed.pension?.workplacePostHouseWeekly ?? base.pension?.workplacePostHouseWeekly ?? 0,
       history: Array.isArray(parsed.pension?.history)
         ? parsed.pension.history
         : initialPensionState.history,
@@ -1757,17 +1559,7 @@ export function useAppState() {
     enableUrl: string;
     projectId: string;
   } | null>(null);
-  const [state, setState] = useState<AppState>(() => {
-    if (typeof window === 'undefined') return initialAppState;
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return normalizeHydratedState(parsed, initialAppState);
-      }
-    } catch {}
-    return normalizeHydratedState({}, initialAppState);
-  });
+  const [state, setState] = useState<AppState>(() => initialAppState);
 
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
   const [focusedTarget, setFocusedTarget] = useState<NotificationTarget | null>(null);
@@ -1898,6 +1690,9 @@ export function useAppState() {
 
   // Firebase Auth & Cloud Sync States
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState<boolean>(false);
+  const [cloudHydrated, setCloudHydrated] = useState<boolean>(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [isCloudSyncing, setIsCloudSyncing] = useState<boolean>(false);
   const [lastCloudSync, setLastCloudSync] = useState<string | null>(null);
   const syncTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -1908,12 +1703,13 @@ export function useAppState() {
     stateRef.current = state;
   }, [state]);
 
-  // Sync state to localStorage
+  // Sync state to localStorage only after authenticated Firestore hydration
   useEffect(() => {
+    if (!currentUser || !cloudHydrated) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {}
-  }, [state]);
+  }, [state, currentUser, cloudHydrated]);
 
   const forceHardSync = useCallback(async () => {
     if (!currentUser) return;
@@ -1923,7 +1719,7 @@ export function useAppState() {
       const remoteJson = await fetchUserStateFromCloud(currentUser.uid);
       if (remoteJson) {
         const parsedRemote = JSON.parse(remoteJson);
-        setState((prev) => normalizeHydratedState(parsedRemote, prev));
+        setState(normalizeHydratedState(parsedRemote, initialAppState));
         setLastCloudSync(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
       }
     } catch (err) {
@@ -1946,28 +1742,62 @@ export function useAppState() {
     }
   }, [setState, success, error]);
 
-  // Auth state listener
+  // Auth state listener — hydrate strictly from private Firestore after verified Google sign-in
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setCurrentUser(user);
       if (user) {
+        if (!isAuthorizedOwnerEmail(user.email)) {
+          try {
+            await logoutUser();
+          } catch {}
+          try {
+            localStorage.clear();
+            sessionStorage.clear();
+          } catch {}
+          setCurrentUser(null);
+          setCloudHydrated(false);
+          setState(initialAppState);
+          setAuthError(
+            `Access denied for ${user.email || 'this account'}. This workspace is locked to the configured owner email.`
+          );
+          isInitialLoadRef.current = true;
+          setAuthReady(true);
+          return;
+        }
+
+        setAuthError(null);
+        setCurrentUser(user);
         initNotificationListener();
         try {
           setIsCloudSyncing(true);
           const remoteJson = await fetchUserStateFromCloud(user.uid);
           if (remoteJson) {
             const parsedRemote = JSON.parse(remoteJson);
-            setState((prev) => normalizeHydratedState(parsedRemote, prev));
+            setState(normalizeHydratedState(parsedRemote, initialAppState));
             setLastCloudSync(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+          } else {
+            setState(initialAppState);
           }
         } catch (err) {
           console.warn('Could not restore cloud state:', err);
+          setState(initialAppState);
         } finally {
           setIsCloudSyncing(false);
+          setCloudHydrated(true);
           isInitialLoadRef.current = false;
+          setAuthReady(true);
         }
       } else {
-        isInitialLoadRef.current = false;
+        if (syncTimeoutRef.current) {
+          clearTimeout(syncTimeoutRef.current);
+          syncTimeoutRef.current = null;
+        }
+        setCurrentUser(null);
+        setCloudHydrated(false);
+        setLastCloudSync(null);
+        setState(initialAppState);
+        isInitialLoadRef.current = true;
+        setAuthReady(true);
       }
     });
 
@@ -1987,7 +1817,7 @@ export function useAppState() {
 
   // Debounced auto-save to Firestore when state changes & user is logged in
   useEffect(() => {
-    if (!currentUser || isInitialLoadRef.current) return;
+    if (!currentUser || !cloudHydrated || isInitialLoadRef.current) return;
 
     if (syncTimeoutRef.current) {
       clearTimeout(syncTimeoutRef.current);
@@ -2008,12 +1838,12 @@ export function useAppState() {
     return () => {
       if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
     };
-  }, [state, currentUser]);
+  }, [state, currentUser, cloudHydrated]);
 
-  // Periodic periodic backup to IndexedDB & Secondary Firestore (15 mins)
+  // Periodic backup to IndexedDB & Secondary Firestore (15 mins)
   useEffect(() => {
-    if (!currentUser) return;
-    
+    if (!currentUser || !cloudHydrated) return;
+
     const interval = setInterval(async () => {
       try {
         await performBackup(currentUser.uid, state);
@@ -2023,7 +1853,7 @@ export function useAppState() {
     }, 15 * 60 * 1000);
 
     return () => clearInterval(interval);
-  }, [currentUser, state]);
+  }, [currentUser, cloudHydrated, state]);
 
   // Sync audio/haptics settings to engines
   useEffect(() => {
@@ -2033,7 +1863,7 @@ export function useAppState() {
 
   // Periodic automatic reminder & designated-time notification / alarm evaluator
   useEffect(() => {
-    if (!state.pushRemindersEnabled) return;
+    if (!currentUser || !state.pushRemindersEnabled) return;
 
     const handleEval = () => {
       const currentToday = getTodayDateKey();
@@ -2073,7 +1903,7 @@ export function useAppState() {
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('focus', handleFocus);
     };
-  }, [state.pushRemindersEnabled, showToast]);
+  }, [currentUser, state.pushRemindersEnabled, showToast]);
 
   // Periodic Synergy System Schedule Reconciliation (Conflict/Duplicate resolution)
   useEffect(() => {
@@ -2105,25 +1935,51 @@ export function useAppState() {
   // Google Login action
   const handleGoogleLogin = useCallback(async () => {
     try {
+      setAuthError(null);
       mobileAudio.click();
       mobileHaptics.tap();
       const user = await loginWithGoogle();
       setCurrentUser(user);
       mobileAudio.success();
       return user;
-    } catch (error) {
-      console.error('Google login error:', error);
-      throw error;
+    } catch (err: any) {
+      const msg = err?.message || 'Google sign-in failed.';
+      setAuthError(msg);
+      console.error('Google login error:', err);
+      throw err;
     }
   }, []);
 
-  const handleGoogleLogout = useCallback(async () => {
+  const signOutAndClearBrowser = useCallback(async () => {
     mobileAudio.click();
     mobileHaptics.tap();
-    await logoutUser();
+    if (syncTimeoutRef.current) {
+      clearTimeout(syncTimeoutRef.current);
+      syncTimeoutRef.current = null;
+    }
+    try {
+      await logoutUser();
+    } catch (err) {
+      console.warn('Logout warning:', err);
+    }
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+    } catch {}
+    try {
+      alwaysOnStepTracker.setSteps(0);
+    } catch {}
     setCurrentUser(null);
+    setCloudHydrated(false);
     setLastCloudSync(null);
+    setAuthError(null);
+    setState(initialAppState);
+    isInitialLoadRef.current = true;
   }, []);
+
+  const handleGoogleLogout = useCallback(async () => {
+    await signOutAndClearBrowser();
+  }, [signOutAndClearBrowser]);
 
   const syncToCloudNow = useCallback(async () => {
     if (!currentUser) return false;
@@ -6413,10 +6269,8 @@ export function useAppState() {
       triggerCelebration(0.5, 0.3, '#06b6d4');
 
       const todayKey = getTodayDateKey();
-      const nowLabel = new Date().toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
 
       setState((prev) => {
-        // Canonical Stage 1 Reset (Main System Phase)
         if (stage === 'stage1_pre_house_pre_car') {
           const resetGoals: AppState['goalsChecklists'] = {
             g1: { s1: !untickAllInStage1, s2: !untickAllInStage1, s3: false, s4: false, s5: false },
@@ -6431,67 +6285,6 @@ export function useAppState() {
             ...prev,
             currentLifecycleStage: 'stage1_pre_house_pre_car',
             previewMortgageAssistant: false,
-            vilpaCount: 0,
-            waterGlasses: 0,
-            depositCapital: 11900,
-            depositTarget: 25000,
-            emergencyFund: 1150,
-            emergencyFundTarget: 3000,
-            furnitureStash: 1250,
-            furnitureTarget: 3000,
-            monzoFlexClearedThisMonth: false,
-            monzoFlexLastClearedDate: undefined,
-            pots: {
-              'Furniture Vault': 35,
-              'Car Vault': 35,
-              'Personal Bills Pot': 174,
-              'Travel Pot': 58,
-              'Driving Pot': 55,
-              'Entertainment': 45,
-            } as Record<string, number>,
-            jointBills: {
-              'Rent': 578,
-              'Council Tax': 180,
-              'Gas & Elec': 75,
-              'Sky TV': 46,
-              'Broadband': 23.99,
-              'TV License': 12.5,
-              'Water': 40,
-              'Phones': 60,
-              'Food Pot': 395,
-            } as Record<string, number>,
-            personalBills: {
-              'Loan': 282,
-              'Monzo Flex': 200,
-              'Google Storage': 9.49,
-              'Microsoft 365': 8.49,
-              'HP Ink': 6.49,
-              "0% Credit Card (Feb '27)": 150,
-            } as Record<string, number>,
-            pension: {
-              ...initialPensionState,
-              stocksIsaBalance: 908,
-              stocksIsaWeekly: 25,
-              stocksIsaTargetPostHouse: 100,
-              workplacePensionBalance: 8642,
-              workplacePensionWeekly: 82,
-              workplaceContributionPct: 5,
-              workplaceMatchPct: 5,
-              workplaceTargetPctPostHouse: 10,
-              workplaceEmployerPostHousePct: 5,
-              workplacePostHouseWeekly: 123,
-              history: [
-                {
-                  id: `pension-reset-s1-${Date.now()}`,
-                  date: `${nowLabel} (Stage 1 Baseline)`,
-                  stocksIsaBalance: 908,
-                  workplacePensionBalance: 8642,
-                  totalCombined: 9550,
-                  notes: 'Reset to Stage 1 Main System Phase (£25/wk ISA + £82/wk 5%+5% Workplace).',
-                },
-              ],
-              lastUpdated: nowLabel,
-            },
             goalsChecklists: resetGoals,
             houseBuyingSteps: {
               hb1: !untickAllInStage1,
@@ -6502,219 +6295,44 @@ export function useAppState() {
               hb6: false,
             },
             driving: {
-              theoryBooked: false,
-              theoryPassed: false,
-              practicalBooked: false,
-              practicalPassed: false,
+              ...prev.driving,
               carAcquired: false,
-              hoursLogged: untickAllInStage1 ? 0 : 4,
-              manoeuvres: {
-                parallelPark: false,
-                bayParkForward: false,
-                bayParkReverse: false,
-                pullUpRight: false,
-                emergencyStop: false,
-                spiralRoundabouts: false,
-                independentSatNav: false,
-                showMeTellMe: false,
-              },
             },
-            vaultDay: 1,
-            vaultCompletedDays: [],
             dietGates: { m1: false, m2: false, m3: false, lastCheckedDate: todayKey },
-            dailyShiftVectors: {},
-            scheduledTasks: initialScheduledTasks.map((t) => ({
-              ...t,
-              completed: false,
-              completedAt: undefined,
-            })),
           };
         }
 
-        // Canonical Stage 2 Reset (Pre-House with Car Secured)
         if (stage === 'stage2_pre_house_with_car') {
           return {
             ...prev,
             currentLifecycleStage: 'stage2_pre_house_with_car',
             previewMortgageAssistant: false,
-            vilpaCount: 0,
-            waterGlasses: 0,
-            depositCapital: 16500,
-            depositTarget: 25000,
-            emergencyFund: 1850,
-            emergencyFundTarget: 3000,
-            furnitureStash: 1500,
-            furnitureTarget: 3000,
-            monzoFlexClearedThisMonth: true,
-            pots: {
-              'Furniture Vault': 35,
-              'Car Vault': 35,
-              'Personal Bills Pot': 231,
-              'Car Running Costs': 65,
-              'Driving Pot': 0,
-              'Entertainment': 45,
-            } as Record<string, number>,
-            jointBills: {
-              'Rent': 578,
-              'Council Tax': 180,
-              'Gas & Elec': 75,
-              'Sky TV': 46,
-              'Broadband': 23.99,
-              'TV License': 12.5,
-              'Water': 40,
-              'Phones': 60,
-              'Food Pot': 395,
-            } as Record<string, number>,
-            personalBills: {
-              'Loan': 282,
-              'Monzo Flex': 0,
-              'Google Storage': 9.49,
-              'Microsoft 365': 8.49,
-              'HP Ink': 6.49,
-              "0% Credit Card (Feb '27)": 0,
-            } as Record<string, number>,
-            pension: {
-              ...initialPensionState,
-              stocksIsaBalance: 1450,
-              stocksIsaWeekly: 25,
-              stocksIsaTargetPostHouse: 100,
-              workplacePensionBalance: 9850,
-              workplacePensionWeekly: 82,
-              workplaceContributionPct: 5,
-              workplaceMatchPct: 5,
-              workplaceTargetPctPostHouse: 10,
-              workplaceEmployerPostHousePct: 5,
-              workplacePostHouseWeekly: 123,
-              history: [
-                {
-                  id: `pension-reset-s2-${Date.now()}`,
-                  date: `${nowLabel} (Stage 2 Baseline)`,
-                  stocksIsaBalance: 1450,
-                  workplacePensionBalance: 9850,
-                  totalCombined: 11300,
-                  notes: 'Stage 2 active: Car secured, Pre-House pension baseline (£107/wk).',
-                },
-              ],
-              lastUpdated: nowLabel,
-            },
             goalsChecklists: {
-              g1: { s1: true, s2: true, s3: false, s4: false, s5: false },
+              ...prev.goalsChecklists,
               g2: { s1: true, s2: true, s3: true, s4: true },
               g3: { s1: true, s2: true, s3: true },
-              g4: { s1: false, s2: false, s3: false },
-              g5: { s1: false, s2: false, s3: false },
-              g6: { s1: true, s2: true, s3: false },
-            },
-            houseBuyingSteps: {
-              hb1: true,
-              hb2: false,
-              hb3: false,
-              hb4: false,
-              hb5: false,
-              hb6: false,
             },
             driving: {
+              ...prev.driving,
               theoryBooked: true,
               theoryPassed: true,
               practicalBooked: true,
               practicalPassed: true,
               carAcquired: true,
-              hoursLogged: 30,
-              manoeuvres: {
-                parallelPark: true,
-                bayParkForward: true,
-                bayParkReverse: true,
-                pullUpRight: true,
-                emergencyStop: true,
-                spiralRoundabouts: true,
-                independentSatNav: true,
-                showMeTellMe: true,
-              },
             },
-            vaultDay: 365,
-            vaultCompletedDays: Array.from({ length: 365 }, (_, i) => i + 1),
-            dietGates: { m1: false, m2: false, m3: false, lastCheckedDate: todayKey },
-            dailyShiftVectors: {},
-            scheduledTasks: initialScheduledTasks.map((t) => ({
-              ...t,
-              completed: false,
-              completedAt: undefined,
-            })),
           };
         }
 
-        // Canonical Stage 3 Reset (House & Car Secured — Pension Supercharge Starts!)
         if (stage === 'stage3_house_with_car') {
           return {
             ...prev,
             currentLifecycleStage: 'stage3_house_with_car',
             previewMortgageAssistant: true,
-            vilpaCount: 0,
-            waterGlasses: 0,
-            depositCapital: 25000,
-            depositTarget: 25000,
-            emergencyFund: 3000,
-            emergencyFundTarget: 3000,
-            furnitureStash: 2200,
-            furnitureTarget: 3000,
-            monzoFlexClearedThisMonth: true,
-            pots: {
-              'Personal Bills Pot': 231,
-              'Car Running Costs': 65,
-              'Entertainment': 85,
-              'Holiday Fund': 60,
-              'Date Nights Pot': 40,
-            } as Record<string, number>,
-            jointBills: {
-              'Mortgage': 895,
-              'Council Tax': 180,
-              'Gas & Elec': 75,
-              'Sky TV': 46,
-              'Broadband': 23.99,
-              'TV License': 12.5,
-              'Water': 40,
-              'Phones': 60,
-              'Food Pot': 395,
-            } as Record<string, number>,
-            personalBills: {
-              'Loan': 282,
-              'Monzo Flex': 0,
-              'Google Storage': 9.49,
-              'Microsoft 365': 8.49,
-              'HP Ink': 6.49,
-              "0% Credit Card (Feb '27)": 0,
-            } as Record<string, number>,
-            pension: {
-              ...initialPensionState,
-              stocksIsaBalance: 2400,
-              stocksIsaWeekly: 100,
-              stocksIsaTargetPostHouse: 100,
-              workplacePensionBalance: 12500,
-              workplacePensionWeekly: 123,
-              workplaceContributionPct: 10,
-              workplaceMatchPct: 5,
-              workplaceTargetPctPostHouse: 10,
-              workplaceEmployerPostHousePct: 5,
-              workplacePostHouseWeekly: 123,
-              history: [
-                {
-                  id: `pension-reset-s3-${Date.now()}`,
-                  date: `${nowLabel} (Stage 3 Supercharged)`,
-                  stocksIsaBalance: 2400,
-                  workplacePensionBalance: 12500,
-                  totalCombined: 14900,
-                  notes: 'Stage 3 House Secured: Pension Supercharge active (£100/wk ISA + 10% You / 5% Employer Match = £223/wk).',
-                },
-              ],
-              lastUpdated: nowLabel,
-            },
             goalsChecklists: {
+              ...prev.goalsChecklists,
               g1: { s1: true, s2: true, s3: true, s4: true, s5: false },
               g2: { s1: true, s2: true, s3: true, s4: true },
               g3: { s1: true, s2: true, s3: true },
-              g4: { s1: false, s2: false, s3: false },
-              g5: { s1: false, s2: false, s3: false },
-              g6: { s1: true, s2: true, s3: true },
             },
             houseBuyingSteps: {
               hb1: true,
@@ -6725,105 +6343,25 @@ export function useAppState() {
               hb6: true,
             },
             driving: {
+              ...prev.driving,
               theoryBooked: true,
               theoryPassed: true,
               practicalBooked: true,
               practicalPassed: true,
               carAcquired: true,
-              hoursLogged: 30,
-              manoeuvres: {
-                parallelPark: true,
-                bayParkForward: true,
-                bayParkReverse: true,
-                pullUpRight: true,
-                emergencyStop: true,
-                spiralRoundabouts: true,
-                independentSatNav: true,
-                showMeTellMe: true,
-              },
             },
-            vaultDay: 365,
-            vaultCompletedDays: Array.from({ length: 365 }, (_, i) => i + 1),
-            dietGates: { m1: false, m2: false, m3: false, lastCheckedDate: todayKey },
-            dailyShiftVectors: {},
-            scheduledTasks: initialScheduledTasks.map((t) => ({
-              ...t,
-              completed: false,
-              completedAt: undefined,
-            })),
           };
         }
 
-        // Canonical Stage 4 Reset (Long-Term Wealth & Lifestyle)
         return {
           ...prev,
           currentLifecycleStage: 'stage4_long_term_wealth',
           previewMortgageAssistant: true,
-          vilpaCount: 0,
-          waterGlasses: 0,
-          depositCapital: 25000,
-          depositTarget: 25000,
-          emergencyFund: 3000,
-          emergencyFundTarget: 3000,
-          furnitureStash: 3000,
-          furnitureTarget: 3000,
-          monzoFlexClearedThisMonth: true,
-          pots: {
-            'Personal Bills Pot': 231,
-            'Car Running Costs': 65,
-            'Entertainment': 85,
-            'Holiday Fund': 60,
-            'Date Nights Pot': 40,
-          } as Record<string, number>,
-          jointBills: {
-            'Mortgage': 895,
-            'Council Tax': 180,
-            'Gas & Elec': 75,
-            'Sky TV': 46,
-            'Broadband': 23.99,
-            'TV License': 12.5,
-            'Water': 40,
-            'Phones': 60,
-            'Food Pot': 395,
-          } as Record<string, number>,
-          personalBills: {
-            'Loan': 282,
-            'Monzo Flex': 0,
-            'Google Storage': 9.49,
-            'Microsoft 365': 8.49,
-            'HP Ink': 6.49,
-            "0% Credit Card (Feb '27)": 0,
-          } as Record<string, number>,
-          pension: {
-            ...initialPensionState,
-            stocksIsaBalance: 5200,
-            stocksIsaWeekly: 100,
-            stocksIsaTargetPostHouse: 100,
-            workplacePensionBalance: 18400,
-            workplacePensionWeekly: 123,
-            workplaceContributionPct: 10,
-            workplaceMatchPct: 5,
-            workplaceTargetPctPostHouse: 10,
-            workplaceEmployerPostHousePct: 5,
-            workplacePostHouseWeekly: 123,
-            history: [
-              {
-                id: `pension-reset-s4-${Date.now()}`,
-                date: `${nowLabel} (Stage 4 Compounding)`,
-                stocksIsaBalance: 5200,
-                workplacePensionBalance: 18400,
-                totalCombined: 23600,
-                notes: 'Stage 4 Long-Term Wealth & Lifestyle active (£223/wk supercharged inflows).',
-              },
-            ],
-            lastUpdated: nowLabel,
-          },
           goalsChecklists: {
+            ...prev.goalsChecklists,
             g1: { s1: true, s2: true, s3: true, s4: true, s5: true },
             g2: { s1: true, s2: true, s3: true, s4: true },
             g3: { s1: true, s2: true, s3: true },
-            g4: { s1: false, s2: false, s3: false },
-            g5: { s1: false, s2: false, s3: false },
             g6: { s1: true, s2: true, s3: true },
           },
           houseBuyingSteps: {
@@ -6835,32 +6373,13 @@ export function useAppState() {
             hb6: true,
           },
           driving: {
+            ...prev.driving,
             theoryBooked: true,
             theoryPassed: true,
             practicalBooked: true,
             practicalPassed: true,
             carAcquired: true,
-            hoursLogged: 30,
-            manoeuvres: {
-              parallelPark: true,
-              bayParkForward: true,
-              bayParkReverse: true,
-              pullUpRight: true,
-              emergencyStop: true,
-              spiralRoundabouts: true,
-              independentSatNav: true,
-              showMeTellMe: true,
-            },
           },
-          vaultDay: 365,
-          vaultCompletedDays: Array.from({ length: 365 }, (_, i) => i + 1),
-          dietGates: { m1: false, m2: false, m3: false, lastCheckedDate: todayKey },
-          dailyShiftVectors: {},
-          scheduledTasks: initialScheduledTasks.map((t) => ({
-            ...t,
-            completed: false,
-            completedAt: undefined,
-          })),
         };
       });
     },
@@ -6900,8 +6419,11 @@ export function useAppState() {
     });
   }, []);
 
-  // Computed Financials
-  const weeklyWage = 705.0;
+  // Computed Financials (derived from hydrated Firestore state)
+  const weeklyWage =
+    (state.yourGrossAnnualSalary || 0) > 0
+      ? Math.round((state.yourGrossAnnualSalary * 0.8238) / 52)
+      : 0;
   const totalPots = Object.values(state.pots).reduce((a, b) => a + b, 0);
   const youTransfer = Math.max(0, weeklyWage - totalPots);
   const husbandTransfer = state.transferHusband;
@@ -7000,11 +6522,17 @@ export function useAppState() {
   const projectedDate = new Date();
   projectedDate.setDate(projectedDate.getDate() + weeksRemaining * 7);
 
-  // Pension & Retirement Age 63 Forecast Engine (Born 6th April 1997)
+  // Pension & Retirement Forecast Engine
   const pensionState = state.pension || initialPensionState;
-  const birthDate = new Date(pensionState.birthDate || '1997-04-06');
+  const parsedBirthDate = pensionState.birthDate ? new Date(pensionState.birthDate) : null;
+  const hasValidBirthDate = Boolean(parsedBirthDate && !isNaN(parsedBirthDate.getTime()));
   const now = new Date();
-  const currentAge = (now.getTime() - birthDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
+  const currentAge = hasValidBirthDate
+    ? (now.getTime() - parsedBirthDate!.getTime()) / (365.25 * 24 * 60 * 60 * 1000)
+    : 30;
+  const birthDateFormatted = hasValidBirthDate
+    ? parsedBirthDate!.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    : 'Not set';
   const targetRetirementAge = pensionState.targetRetirementAge || 63;
   const yearsToRetirement = Math.max(1, targetRetirementAge - currentAge);
 
@@ -7098,7 +6626,9 @@ export function useAppState() {
   const isPensionSupercharged = isHouseSecured;
   const activeWeeklyInflow = isPensionSupercharged ? weeklyPensionPostHouse : weeklyPensionCurrent;
   const activeMonthlyInflow = activeWeeklyInflow * 4.333;
-  const retirementYear = birthDate.getFullYear() + Math.round(targetRetirementAge);
+  const retirementYear = hasValidBirthDate
+    ? parsedBirthDate!.getFullYear() + Math.round(targetRetirementAge)
+    : now.getFullYear() + Math.round(yearsToRetirement);
 
   const pensionCalculations = {
     isCarSecured,
@@ -7149,11 +6679,7 @@ export function useAppState() {
   let activeDebtsMonthly = 0;
   let freedDebtsMonthly = 0;
 
-  const baselineDebtAmounts: Record<string, number> = {
-    'Loan': 282,
-    'Monzo Flex': 200,
-    "0% Credit Card (Feb '27)": 150,
-  };
+  const baselineDebtAmounts: Record<string, number> = {};
 
   Object.entries(state.personalBills || {}).forEach(([billName, amount]) => {
     const isDebt =
@@ -7197,10 +6723,10 @@ export function useAppState() {
       paidOffDebtsMap['0% Credit Card']?.originalMonthly ||
       (state.personalBills["0% Credit Card (Feb '27)"] > 0
         ? state.personalBills["0% Credit Card (Feb '27)"]
-        : 150);
+        : 0);
     freedDebtsMonthly += ccSaved;
     paidOffDebtsList.push({
-      name: "0% Credit Card (£3,500)",
+      name: '0% Credit Card',
       monthly: ccSaved,
       weekly: Math.round((ccSaved / 4.333) * 100) / 100,
       paidOffAt: paidOffDebtsMap["0% Credit Card (Feb '27)"]?.paidOffAt || 'Cleared Milestone',
@@ -7217,7 +6743,7 @@ export function useAppState() {
     : pensionState.stocksIsaWeekly ?? 25;
   const minimumIsaMaintained = !isHouseAndCarSecured || (pensionState.stocksIsaWeekly ?? 100) >= 100;
 
-  const baselineWeeklySurplusWithoutDebtPayoff = 139.51;
+  const baselineWeeklySurplusWithoutDebtPayoff = Math.max(1, weeklyJointSurplus - freedDebtsWeekly);
   const weeksWithoutDebtPayoff =
     weeklyJointSurplus > 0 ? Math.ceil(deficit / baselineWeeklySurplusWithoutDebtPayoff) : 0;
   const weeksSavedOnHouseDeposit = Math.max(0, weeksWithoutDebtPayoff - weeksRemaining);
@@ -7235,9 +6761,9 @@ export function useAppState() {
     },
     {
       name: 'Entertainment',
-      currentWeekly: state.pots['Entertainment'] || 45,
+      currentWeekly: state.pots['Entertainment'] || 0,
       potentialWeekly:
-        (state.pots['Entertainment'] || (isHouseAndCarSecured ? 85 : 45)) +
+        (state.pots['Entertainment'] || 0) +
         Math.round(freedDebtsWeekly * 0.3),
     },
   ];
@@ -7279,18 +6805,10 @@ export function useAppState() {
         const nextPersonalBills = { ...prev.personalBills };
         const nextPots = { ...prev.pots };
 
-        const defaultAmounts: Record<string, number> = {
-          'Loan': 282,
-          'Monzo Flex': 200,
-          "0% Credit Card (Feb '27)": 150,
-        };
-
         const originalMonthly =
           customMonthly ??
           nextPaidOff[debtName]?.originalMonthly ??
-          (nextPersonalBills[debtName] > 0
-            ? nextPersonalBills[debtName]
-            : defaultAmounts[debtName] ?? 200);
+          (nextPersonalBills[debtName] > 0 ? nextPersonalBills[debtName] : 0);
 
         const weeklyDebtAmount = originalMonthly / 4.333;
 
@@ -7322,12 +6840,10 @@ export function useAppState() {
 
           // Automatic Reallocation
           if (!isHouseSec) {
-            // PHASE 1: WHILST HOUSE IS NOT SECURED -> MAXIMISE HOUSE SAVINGS
-            const currentPersonalBillsPot = nextPots['Personal Bills Pot'] ?? 174;
-            const nextPersonalBillsPot = Math.max(15, Math.round(currentPersonalBillsPot - weeklyDebtAmount));
+            const currentPersonalBillsPot = nextPots['Personal Bills Pot'] ?? 0;
+            const nextPersonalBillsPot = Math.max(0, Math.round(currentPersonalBillsPot - weeklyDebtAmount));
             nextPots['Personal Bills Pot'] = nextPersonalBillsPot;
           } else if (isBothSecured) {
-            // PHASE 2: ONCE HOUSE AND CAR ARE SECURED -> INCREASE DISCRETIONARY POTS
             const holidayShare = Math.round(weeklyDebtAmount * 0.4);
             const dateNightShare = Math.round(weeklyDebtAmount * 0.3);
             const entertainmentShare = Math.round(weeklyDebtAmount * 0.3);
@@ -7341,7 +6857,7 @@ export function useAppState() {
           delete nextPaidOff[debtName];
           nextPersonalBills[debtName] = originalMonthly;
           if (!isHouseSec) {
-            const currentPersonalBillsPot = nextPots['Personal Bills Pot'] ?? 174;
+            const currentPersonalBillsPot = nextPots['Personal Bills Pot'] ?? 0;
             nextPots['Personal Bills Pot'] = Math.round(currentPersonalBillsPot + weeklyDebtAmount);
           }
         }
@@ -7392,12 +6908,12 @@ export function useAppState() {
       const activeMonthly = state.personalBills["0% Credit Card (Feb '27)"];
       const savedMonthly = state.paidOffDebts?.["0% Credit Card (Feb '27)"]?.originalMonthly;
       const monthlyToUse =
-        customMonthly ?? (activeMonthly > 0 ? activeMonthly : savedMonthly ?? 150);
+        customMonthly ?? (activeMonthly > 0 ? activeMonthly : savedMonthly ?? 0);
       markDebtPaidOff("0% Credit Card (Feb '27)", isPaid, monthlyToUse);
       setState((prev) => ({
         ...prev,
         creditCardCleared: isPaid,
-        creditCardBalance: isPaid ? 0 : 3500,
+        creditCardBalance: isPaid ? 0 : prev.creditCardBalance || 0,
       }));
     },
     [markDebtPaidOff, state.personalBills, state.paidOffDebts]
@@ -8031,10 +7547,14 @@ export function useAppState() {
     isCarSearchUnlocked,
     // Google Cloud Sync & Auth
     currentUser,
+    authReady,
+    cloudHydrated,
+    authError,
     isCloudSyncing,
     lastCloudSync,
     handleGoogleLogin,
     handleGoogleLogout,
+    signOutAndClearBrowser,
     syncToCloudNow,
     forceHardSync,
     importStateFromJson,
@@ -8102,7 +7622,7 @@ export function useAppState() {
     updatePensionMonthly,
     pensionCalculations: {
       ...pensionCalculations,
-      birthDateStr: '6th April 1997',
+      birthDateStr: birthDateFormatted,
       minimumIsaMaintained: isHouseAndCarSecured ? (state.pension?.stocksIsaWeekly ?? 100) >= 100 : true,
     },
     // Daily progress logging & Shift Vector Daily Checks

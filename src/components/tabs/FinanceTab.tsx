@@ -28,11 +28,12 @@ import {
   RefreshCw,
   X,
   Trash2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { AppStateHook } from '../../state/useAppState';
 import { useToast } from '../toast/ToastContext';
 import { PensionForecastCard } from '../finance/PensionForecastCard';
-import { TabTrajectoryAndGuideHub } from '../common/TabTrajectoryAndGuideHub';
 
 interface Props {
   hook: AppStateHook;
@@ -42,31 +43,16 @@ export const FinanceTab: React.FC<Props> = ({ hook }) => {
   const {
     state,
     setState,
+    setActiveTab,
     finances,
     property,
-    updateEmergencyFund,
-    adjustEmergencyFundDelta,
     updatePensionMonthly,
     pensionCalculations,
     markMonzoFlexCleared,
     adjustPotDelta,
     updatePotAmount,
-    // Joint Account Secondary Allocation (Emergency Fund)
-    toggleJointEmergencyFund,
-    updateJointEmergencyFundWeekly,
-    bankJointEmergencyFundWeekly,
-    // Personal Account Separate Pots (Furniture Vault & Car Vault)
     togglePersonalFurnitureVault,
-    updatePersonalFurnitureVaultWeekly,
-    bankPersonalFurnitureVaultWeekly,
-    updateFurnitureStash,
-    adjustFurnitureStashDelta,
     togglePersonalCarVault,
-    updatePersonalCarVaultWeekly,
-    bankPersonalCarVaultWeekly,
-    updateCarVaultBalance,
-    adjustCarVaultDelta,
-    vault,
     debtReallocation,
     markDebtPaidOff,
     markCreditCardPaidOff,
@@ -76,23 +62,30 @@ export const FinanceTab: React.FC<Props> = ({ hook }) => {
   const toast = useToast();
 
   const pension = state.pension || {
-    stocksIsaBalance: 908,
-    stocksIsaWeekly: 25,
-    stocksIsaTargetPostHouse: 100,
-    workplacePensionBalance: 8642,
-    workplacePensionWeekly: 82,
-    workplaceContributionPct: 5,
-    workplaceMatchPct: 5,
-    workplaceTargetPctPostHouse: 10,
+    birthDate: '',
+    targetRetirementAge: 63,
+    stocksIsaBalance: 0,
+    stocksIsaWeekly: 0,
+    stocksIsaTargetPostHouse: 0,
+    workplacePensionBalance: 0,
+    workplacePensionWeekly: 0,
+    workplaceContributionPct: 0,
+    workplaceMatchPct: 0,
+    workplaceTargetPctPostHouse: 0,
+    workplaceEmployerPostHousePct: 5,
     history: [],
-    lastUpdated: 'Oct 2026',
+    lastUpdated: '',
   };
 
   const [isUpdatePensionOpen, setIsUpdatePensionOpen] = useState<boolean>(false);
+  const [showPensionLog, setShowPensionLog] = useState<boolean>(false);
+  const [showDebtRules, setShowDebtRules] = useState<boolean>(false);
   const [newIsaBalance, setNewIsaBalance] = useState<number>(pension.stocksIsaBalance);
   const [newPensionBalance, setNewPensionBalance] = useState<number>(pension.workplacePensionBalance);
   const [pensionNotes, setPensionNotes] = useState<string>('');
-  const [simulatedIncome, setSimulatedIncome] = useState<number>(3705);
+  const [simulatedIncome, setSimulatedIncome] = useState<number>(
+    Math.round((finances.weeklyWage + state.transferHusband) * 4.333)
+  );
   const [overtimeAmount, setOvertimeAmount] = useState<number>(150);
 
   const [newJointBillName, setNewJointBillName] = useState<string>('');
@@ -199,11 +192,10 @@ export const FinanceTab: React.FC<Props> = ({ hook }) => {
         Boolean(prev.paidOffDebts?.[key]) ||
         (key.includes('Credit Card') && Boolean(prev.creditCardCleared));
 
-      // When an active personal debt amount changes, sync the weekly delta into the Personal Bills Pot
       if (!isCleared && (key.includes('Credit Card') || key === 'Loan' || key === 'Monzo Flex')) {
         const deltaWeekly = (val - prevVal) / 4.333;
-        const currentPBP = prev.pots['Personal Bills Pot'] ?? 174;
-        nextPots['Personal Bills Pot'] = Math.max(15, Math.round((currentPBP + deltaWeekly) * 100) / 100);
+        const currentPBP = prev.pots['Personal Bills Pot'] ?? 0;
+        nextPots['Personal Bills Pot'] = Math.max(0, Math.round((currentPBP + deltaWeekly) * 100) / 100);
       }
 
       return {
@@ -226,32 +218,34 @@ export const FinanceTab: React.FC<Props> = ({ hook }) => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto custom-scrollbar space-y-6 pb-8 animate-fade-in">
+    <div className="flex-1 space-y-6 pb-8 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight uppercase flex items-center gap-2">
-            <CreditCard className="w-6 h-6 text-amber-400" />
-            Financial Engine, Staged Pots & Long-Term Wealth
-          </h2>
-          <p className="text-xs text-slate-400 font-mono mt-1">
-            Staged Bill & Pot Evolutions (Travel ➔ Car Running Costs, Rent ➔ Mortgage, Holiday & Date Night Unlocks), £3k Pre-Move Emergency Fund, and Age 63 Pension Engine.
-          </p>
+      <div className="flex flex-col gap-3 border-b border-slate-800/80 pb-4">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <CreditCard className="w-6 h-6 text-amber-400 shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight uppercase">
+              Money, Pots & Pension
+            </h2>
+            <p className="text-xs text-slate-400 font-mono mt-1">
+              Weekly pots, joint & personal bills, debt burndown, and Age {pension.targetRetirementAge || 63} pension forecast.
+            </p>
+          </div>
         </div>
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 font-mono text-xs">
-          <div className="px-3 py-1.5 bg-slate-900/90 rounded-xl border border-cyan-500/40 flex items-center gap-2 shadow-[0_0_10px_rgba(0,242,255,0.1)]">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+          <div className="px-3 py-1.5 bg-slate-900/90 rounded-xl border border-cyan-500/40 flex flex-wrap items-center gap-1.5">
             <span className="text-slate-400">Gross Household:</span>
-            <span className="font-bold text-cyan-300 digital-text-neon text-xs sm:text-sm">
-              £{(705 + state.transferHusband).toFixed(2)}/wk
+            <span className="font-bold text-cyan-300 text-xs sm:text-sm">
+              £{(finances.weeklyWage + state.transferHusband).toFixed(2)}/wk
             </span>
             <span className="text-[10px] text-slate-500">
-              (£{Math.round(((705 + state.transferHusband) * 52) / 12).toLocaleString()}/mo)
+              (£{Math.round(((finances.weeklyWage + state.transferHusband) * 52) / 12).toLocaleString()}/mo)
             </span>
           </div>
 
-          <div className="px-3 py-1.5 bg-slate-900/90 rounded-xl border border-emerald-500/40 flex items-center gap-2 shadow-[0_0_10px_rgba(16,185,129,0.1)]">
-            <span className="text-slate-400">Joint Account Inflow:</span>
-            <span className="font-bold text-emerald-400 digital-text-neon text-xs sm:text-sm">
+          <div className="px-3 py-1.5 bg-slate-900/90 rounded-xl border border-emerald-500/40 flex flex-wrap items-center gap-1.5">
+            <span className="text-slate-400">Joint Inflow:</span>
+            <span className="font-bold text-emerald-400 text-xs sm:text-sm">
               £{finances.totalWeeklyJoint.toFixed(2)}/wk
             </span>
             <span className="text-[10px] text-slate-500">
@@ -259,9 +253,9 @@ export const FinanceTab: React.FC<Props> = ({ hook }) => {
             </span>
           </div>
 
-          <div className="px-3 py-1.5 bg-slate-900/90 rounded-xl border border-purple-500/40 flex items-center gap-2 shadow-[0_0_10px_rgba(168,85,247,0.1)]">
-            <span className="text-slate-400">House Deposit Surplus:</span>
-            <span className="font-bold text-purple-300 digital-text-neon text-xs sm:text-sm">
+          <div className="px-3 py-1.5 bg-slate-900/90 rounded-xl border border-purple-500/40 flex flex-wrap items-center gap-1.5">
+            <span className="text-slate-400">Deposit Surplus:</span>
+            <span className="font-bold text-purple-300 text-xs sm:text-sm">
               £{finances.weeklyJointSurplus.toFixed(2)}/wk
             </span>
             <span className="text-[10px] text-slate-500">
@@ -271,118 +265,32 @@ export const FinanceTab: React.FC<Props> = ({ hook }) => {
         </div>
       </div>
 
-      {/* Interactive Trajectory & Detailed Logic Guide Hub */}
-      <TabTrajectoryAndGuideHub tab="finance" hook={hook} />
-
-      {/* Financial Lifecycle Stages Progression & Tab Transformation System */}
-      <div className="p-4 bg-slate-900/90 border border-slate-800 rounded-2xl space-y-4 font-mono text-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
-            <Layers className="w-4 h-4 text-amber-400" />
-            Lifecycle Stages & Tab Transitions (Tap Any Stage to Transition & Auto-Sync All Tabs)
-          </span>
-          <span className="text-[10px] font-bold text-amber-300">
-            {state.currentLifecycleStage === 'stage4_long_term_wealth'
-              ? 'STAGE 4: WEALTH & LIFESTYLE SUPERCHARGE ACTIVE'
-              : state.currentLifecycleStage === 'stage3_house_with_car'
-              ? 'STAGE 3: HOUSE & CAR SECURED · HOLIDAY, DATE NIGHTS & PENSION UNLOCKED'
-              : state.currentLifecycleStage === 'stage2_pre_house_with_car'
-              ? 'STAGE 2: CAR SECURED · TRAVEL POT ➔ CAR RUNNING COSTS + £3K EMERGENCY FUND'
-              : 'STAGE 1: DEBT BURNDOWN & BASELINE POTS'}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {[
-            {
-              id: 'stage1_pre_house_pre_car' as const,
-              title: 'Stage 1: Pre-House & Car',
-              sub: 'Debt Burndown & Baseline Pots',
-              desc: `Clear £600 Monzo Flex, Travel Pot (£58/wk), Rent (£578/mo), £${pension.stocksIsaWeekly}/wk ISA + £${pension.workplacePensionWeekly}/wk pension.`,
-              tabsTransform: 'Mobility: DVSA Pipeline & 1p/4p Car Vault | Property: £25k Deposit Sprint | Finance: Rent & Travel Pot',
-              activeClass: 'bg-amber-500/20 border-amber-400 text-white shadow-[0_0_12px_rgba(245,158,11,0.2)]',
-              badgeColor: 'text-amber-300',
-            },
-            {
-              id: 'stage2_pre_house_with_car' as const,
-              title: 'Stage 2: Car Secured',
-              sub: 'Car Running Costs & £3k Shield',
-              desc: 'Travel Pot evolves to Car Running Costs (£65/wk), Monzo Flex cleared (£0), £25k Deposit Sprint + £3,000 Emergency Fund.',
-              tabsTransform: 'Mobility ➔ Car Maintenance & Upkeep Hub | Property ➔ £25k + £3k Shield & AIP | Finance ➔ Car Running Costs',
-              activeClass: 'bg-cyan-500/20 border-cyan-400 text-white shadow-[0_0_12px_rgba(6,182,212,0.2)]',
-              badgeColor: 'text-cyan-300',
-            },
-            {
-              id: 'stage3_house_with_car' as const,
-              title: 'Stage 3: House Secured',
-              sub: 'Mortgage, Holidays & Pension ⚡',
-              desc: 'Rent ➔ Mortgage (£895/mo), Holiday Fund (£60/wk) & Date Nights (£40/wk) unlock + 10%+5% Pension Supercharge (£223/wk)!',
-              tabsTransform: 'Property ➔ Homeowner Mortgage & Equity Hub | Finance ➔ Mortgage, Holiday/Date Pots & Pension Supercharge',
-              activeClass: 'bg-emerald-500/20 border-emerald-400 text-white shadow-[0_0_12px_rgba(16,185,129,0.2)]',
-              badgeColor: 'text-emerald-300',
-            },
-            {
-              id: 'stage4_long_term_wealth' as const,
-              title: 'Stage 4: Long-Term Wealth',
-              sub: 'Age 63 Compound & FIRE Engine',
-              desc: `£3k Furniture Stash deployed, £${pensionCalculations.weeklyPensionPostHouse}/wk pension inflow + Holiday Fund, Date Nights & Expanded Entertainment.`,
-              tabsTransform: 'Property & Mobility: Settled Asset Hubs | Finance & Analytics: Age 63 FIRE & 25% Tax-Free Lump Sum Engine',
-              activeClass: 'bg-purple-500/20 border-purple-400 text-white shadow-[0_0_12px_rgba(168,85,247,0.25)]',
-              badgeColor: 'text-purple-300',
-            },
-          ].map((stg, idx) => {
-            const isCurrent = state.currentLifecycleStage === stg.id;
-            const stageOrder = [
-              'stage1_pre_house_pre_car',
-              'stage2_pre_house_with_car',
-              'stage3_house_with_car',
-              'stage4_long_term_wealth',
-            ];
-            const currentIdx = stageOrder.indexOf(state.currentLifecycleStage);
-            const isUnlockedOrCompleted = idx <= currentIdx;
-
-            return (
-              <button
-                key={stg.id}
-                type="button"
-                onClick={() => {
-                  hook.setLifecycleStage(stg.id, true);
-                  toast.success(
-                    `Transitioned to ${stg.title}`,
-                    `All tabs evolved: ${stg.tabsTransform}`
-                  );
-                }}
-                className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between cursor-pointer ${
-                  isCurrent
-                    ? stg.activeClass
-                    : isUnlockedOrCompleted
-                    ? 'bg-slate-950/90 border-emerald-500/40 text-slate-200 hover:border-emerald-400'
-                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className={`text-[9px] font-bold uppercase ${stg.badgeColor}`}>
-                      {isCurrent ? '★ ACTIVE STAGE' : isUnlockedOrCompleted ? '✓ COMPLETED' : `STAGE ${idx + 1}`}
-                    </span>
-                    {isUnlockedOrCompleted ? (
-                      <Unlock className="w-3.5 h-3.5 text-emerald-400" />
-                    ) : (
-                      <Lock className="w-3.5 h-3.5 text-slate-500" />
-                    )}
-                  </div>
-                  <strong className="text-xs text-white block">{stg.title}</strong>
-                  <span className="text-[10px] text-slate-300 font-bold block mt-0.5">{stg.sub}</span>
-                  <span className="text-[10px] text-slate-400 block mt-1 leading-relaxed">{stg.desc}</span>
-                </div>
-                <div className="mt-2 pt-2 border-t border-slate-800/80 text-[9px] text-cyan-300/90">
-                  <strong className="text-white block mb-0.5">What Each Tab Becomes:</strong>
-                  {stg.tabsTransform}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+      {/* Single-Home Cross Links */}
+      <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+        <button
+          type="button"
+          onClick={() => setActiveTab('property')}
+          className="px-3 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-200 flex items-center gap-1.5 cursor-pointer"
+        >
+          <Home className="w-3.5 h-3.5 shrink-0" />
+          <span>House & ISA (3 ISAs, £3k Shield & Furniture) →</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('driving')}
+          className="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-200 flex items-center gap-1.5 cursor-pointer"
+        >
+          <Car className="w-3.5 h-3.5 shrink-0" />
+          <span>Car & DVSA (£{(state.carVaultTarget || 3000).toLocaleString()} Car Vault) →</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('dashboard')}
+          className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 flex items-center gap-1.5 cursor-pointer"
+        >
+          <Layers className="w-3.5 h-3.5 shrink-0" />
+          <span>Today (Lifecycle Stages) →</span>
+        </button>
       </div>
 
       {/* SIMPLIFIED INCOME SCENARIOS & ACCURATE LIVE BASELINE */}
@@ -708,193 +616,12 @@ export const FinanceTab: React.FC<Props> = ({ hook }) => {
         })()}
       </div>
 
-      {/* HOUSE DEPOSIT 3-ACCOUNT ISA BREAKDOWN (MY LIFETIME ISA, HUSBAND'S LIFETIME ISA, MY CASH ISA) */}
-      {(() => {
-        const bd = state.houseDepositBreakdown || {
-          myLifetimeIsa: Math.round(state.depositCapital * 0.42),
-          husbandLifetimeIsa: Math.round(state.depositCapital * 0.37),
-          myCashIsa: Math.max(
-            0,
-            state.depositCapital -
-              Math.round(state.depositCapital * 0.42) -
-              Math.round(state.depositCapital * 0.37)
-          ),
-        };
-        const totalDeposit = state.depositCapital;
-        const targetDeposit = state.depositTarget || 25000;
-        const pct = targetDeposit > 0 ? (totalDeposit / targetDeposit) * 100 : 0;
-
-        return (
-          <div className="hud-panel rounded-2xl p-5 border-t-4 border-t-purple-500 space-y-3.5 font-mono text-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-bold text-white text-xs uppercase tracking-wider">
-                    House Deposit Saved Breakdown (3 ISA Accounts)
-                  </h3>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                    ✓ {pct.toFixed(0)}% SAVED (ON PLANNED TARGET)
-                  </span>
-                </div>
-                <p className="text-[10px] text-slate-400 mt-0.5">
-                  Break down your total house deposit across your Lifetime ISA, your husband&apos;s Lifetime ISA, and your Cash ISA.
-                </p>
-              </div>
-              <div className="text-left sm:text-right">
-                <span className="text-[10px] text-slate-400 uppercase block">Total House Deposit</span>
-                <span className="text-lg font-black text-purple-300">
-                  £{totalDeposit.toLocaleString()} / £{targetDeposit.toLocaleString()}
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="p-3 rounded-xl bg-slate-950 border border-purple-500/40 space-y-1.5">
-                <label className="text-[10px] font-black text-purple-300 uppercase block">
-                  1. My Lifetime ISA (£)
-                </label>
-                <input
-                  type="number"
-                  step="50"
-                  min="0"
-                  value={bd.myLifetimeIsa}
-                  onChange={(e) =>
-                    hook.updateHouseDepositBreakdown(
-                      Math.max(0, parseFloat(e.target.value) || 0),
-                      bd.husbandLifetimeIsa,
-                      bd.myCashIsa
-                    )
-                  }
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-black text-sm focus:border-purple-400 focus:outline-none"
-                />
-              </div>
-
-              <div className="p-3 rounded-xl bg-slate-950 border border-cyan-500/40 space-y-1.5">
-                <label className="text-[10px] font-black text-cyan-300 uppercase block">
-                  2. Husband&apos;s Lifetime ISA (£)
-                </label>
-                <input
-                  type="number"
-                  step="50"
-                  min="0"
-                  value={bd.husbandLifetimeIsa}
-                  onChange={(e) =>
-                    hook.updateHouseDepositBreakdown(
-                      bd.myLifetimeIsa,
-                      Math.max(0, parseFloat(e.target.value) || 0),
-                      bd.myCashIsa
-                    )
-                  }
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-black text-sm focus:border-cyan-400 focus:outline-none"
-                />
-              </div>
-
-              <div className="p-3 rounded-xl bg-slate-950 border border-emerald-500/40 space-y-1.5">
-                <label className="text-[10px] font-black text-emerald-300 uppercase block">
-                  3. My Cash ISA (£)
-                </label>
-                <input
-                  type="number"
-                  step="50"
-                  min="0"
-                  value={bd.myCashIsa}
-                  onChange={(e) =>
-                    hook.updateHouseDepositBreakdown(
-                      bd.myLifetimeIsa,
-                      bd.husbandLifetimeIsa,
-                      Math.max(0, parseFloat(e.target.value) || 0)
-                    )
-                  }
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-black text-sm focus:border-emerald-400 focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* £3,000 PRE-MOVE EMERGENCY FUND SHIELD & STAGE TRANSFORMATION STATUS */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 font-mono text-xs">
-        {/* £3,000 Emergency Fund Tracker (Secured Before Moving Into House) */}
-        <div className="hud-panel rounded-2xl p-5 border-t-4 border-t-emerald-500 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Shield className="w-5 h-5 text-emerald-400" />
-              <div>
-                <h3 className="font-bold text-white text-xs uppercase tracking-wider">
-                  £3,000 Pre-Move Emergency Fund Shield
-                </h3>
-                <p className="text-[10px] text-slate-400">
-                  Secured once deposit is ready / while house hunting prior to moving into property.
-                </p>
-              </div>
-            </div>
-            <span
-              className={`text-[10px] font-black px-2.5 py-1 rounded-lg border ${
-                (state.emergencyFund || 0) >= property.emergencyFundTarget
-                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                  : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-              }`}
-            >
-              {(state.emergencyFund || 0) >= property.emergencyFundTarget
-                ? '✓ £3,000 SECURED'
-                : `${property.emergencyFundPct.toFixed(0)}% OF £3K`}
-            </span>
-          </div>
-
-          <div className="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
-            <div
-              className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 rounded-full transition-all duration-500"
-              style={{ width: `${property.emergencyFundPct}%` }}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div className="flex items-center gap-2">
-              <span className="text-slate-400">Current Stash: £</span>
-              <input
-                type="number"
-                value={state.emergencyFund || 0}
-                onChange={(e) => updateEmergencyFund(parseFloat(e.target.value) || 0)}
-                className="w-24 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white font-bold focus:border-emerald-400 focus:outline-none"
-              />
-              <span className="text-slate-500">/ £{property.emergencyFundTarget.toLocaleString()}</span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => adjustEmergencyFundDelta(100)}
-                className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-emerald-400 rounded-lg font-bold text-[10px]"
-              >
-                +£100
-              </button>
-              <button
-                type="button"
-                onClick={() => adjustEmergencyFundDelta(250)}
-                className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-400 rounded-lg font-bold text-[10px]"
-              >
-                +£250
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  updateEmergencyFund(3000);
-                  toast.success('£3,000 Emergency Fund Secured!', 'Pre-move safety buffer locked in.');
-                }}
-                className="px-2.5 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 rounded-lg font-bold text-[10px]"
-              >
-                Lock £3k Full
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Dynamic Pot & Bill Evolution System */}
+      {/* Dynamic Pot & Bill Evolution System */}
+      <div className="font-mono text-xs">
         <div className="hud-panel rounded-2xl p-5 border-t-4 border-t-purple-500 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-purple-400" />
+              <Sparkles className="w-5 h-5 text-purple-400 shrink-0" />
               <div>
                 <h3 className="font-bold text-white text-xs uppercase tracking-wider">
                   Smart Stage Budget & Lifestyle Evolutions
@@ -1660,850 +1387,166 @@ export const FinanceTab: React.FC<Props> = ({ hook }) => {
         </div>
       </div>
 
-      {/* JOINT ACCOUNT SAVINGS ALLOCATIONS: EMERGENCY FUND & FURNITURE VAULT */}
-      {/* ========================================================================= */}
-      {/* 1. JOINT ACCOUNT ALLOCATION: £3,000 PRE-MOVE EMERGENCY SHIELD (YOU + HUSBAND) */}
-      {/* ========================================================================= */}
-      <div
-        id="finance-joint-savings-allocations"
-        className="p-5 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-2xl flex flex-col gap-4 font-mono text-xs shadow-xl"
-      >
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 border border-emerald-500/40 text-emerald-300">
-              <Shield className="w-5 h-5 text-emerald-400" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold text-white text-sm uppercase tracking-wide">
-                  Joint Account Allocation: £3,000 Pre-Move Emergency Shield
-                </span>
-                <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-slate-800 text-emerald-300 border border-emerald-500/40 uppercase">
-                  JOINT FUNDED (YOU + HUSBAND)
-                </span>
-                {finances.totalActiveJointSecondaryWeekly > 0 ? (
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                    £{finances.totalActiveJointSecondaryWeekly.toFixed(2)}/wk ACTIVE JOINT ALLOCATION
-                  </span>
-                ) : (
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40">
-                    PAUSED — 100% JOINT SURPLUS TO £25K HOUSE DEPOSIT
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-slate-300 mt-1 leading-relaxed">
-                Tied directly to your <strong className="text-white">Joint Account</strong> (funded jointly between You and your Husband). When paused, 100% of joint surplus flows unhindered into the £25,000 House Deposit sprint.
-              </p>
-            </div>
-          </div>
-
-          <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-right shrink-0">
-            <span className="text-[10px] text-slate-400 block uppercase">Net Flow to £25k Deposit</span>
-            <span className="text-base font-black text-cyan-300">
-              £{finances.netHouseDepositWeeklySurplus.toFixed(2)}/wk
-            </span>
-            <span className="text-[10px] text-slate-500 block">
-              (£{finances.netHouseDepositMonthlySurplus.toFixed(0)}/mo)
-            </span>
-          </div>
-        </div>
-
-        {/* Dedicated Joint Emergency Shield Card */}
-        <div
-          className={`p-4 rounded-xl border flex flex-col justify-between space-y-3.5 transition-all ${
-            finances.emergencyFundExcluded
-              ? 'bg-slate-950/70 border-slate-800 text-slate-400'
-              : 'bg-emerald-950/20 border-emerald-500/40 text-slate-200 shadow-[0_0_15px_rgba(16,185,129,0.1)]'
-          }`}
-        >
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-emerald-400" />
-                <strong className="text-white text-xs uppercase">
-                  £3,000 Pre-Move Emergency Shield Buffer
-                </strong>
-              </div>
-              <span
-                className={`text-[9px] font-bold px-2 py-0.5 rounded border uppercase ${
-                  finances.emergencyFundExcluded
-                    ? 'bg-slate-900 text-slate-400 border-slate-700'
-                    : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                }`}
-              >
-                {finances.emergencyFundExcluded ? 'PAUSED / EXCLUDED' : 'ACTIVE IN JOINT ACCOUNT'}
-              </span>
-            </div>
-
-            {/* Progress Bar & Balances */}
-            <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 space-y-1.5">
-              <div className="flex justify-between items-center text-[11px]">
-                <span className="text-slate-400">Shield Balance:</span>
-                <span className="text-emerald-300 font-bold">
-                  £{(state.emergencyFund || 0).toLocaleString()} / £{(state.emergencyFundTarget || 3000).toLocaleString()}{' '}
-                  ({property.emergencyFundPct.toFixed(1)}%)
-                </span>
-              </div>
-              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                <div
-                  className="bg-emerald-400 h-full rounded-full transition-all duration-300"
-                  style={{ width: `${property.emergencyFundPct}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-end gap-1 pt-1">
-                <button
-                  type="button"
-                  onClick={() => adjustEmergencyFundDelta(-50)}
-                  className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-800 text-[9px]"
-                >
-                  -£50
-                </button>
-                <button
-                  type="button"
-                  onClick={() => adjustEmergencyFundDelta(50)}
-                  className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-slate-800 text-[9px] font-bold"
-                >
-                  +£50
-                </button>
-                <button
-                  type="button"
-                  onClick={() => adjustEmergencyFundDelta(100)}
-                  className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-slate-800 text-[9px] font-bold"
-                >
-                  +£100
-                </button>
-              </div>
-            </div>
-
-            {/* Toggle: Include in Joint vs Exclude (Priority #1 House Deposit) */}
-            <div className="mt-3 flex items-center justify-between gap-2">
-              <span className="text-[10px] text-slate-400 uppercase">Joint Account Status:</span>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !finances.emergencyFundExcluded;
-                  toggleJointEmergencyFund(next);
-                  if (next) {
-                    toast.info(
-                      'Emergency Fund Paused from Joint',
-                      '100% of joint surplus now flows directly to the £25k House Deposit sprint (Priority #1).'
-                    );
-                  } else {
-                    toast.success(
-                      'Emergency Fund Included in Joint',
-                      `Allocating £${finances.emergencyFundJointWeekly}/wk from joint transfers to build the £3k buffer.`
-                    );
-                  }
-                }}
-                className={`px-3 py-1.5 rounded-lg font-bold text-[10px] uppercase transition-all cursor-pointer border ${
-                  finances.emergencyFundExcluded
-                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30'
-                    : 'bg-emerald-500 text-slate-950 border-emerald-400 hover:bg-emerald-400 font-black'
-                }`}
-              >
-                {finances.emergencyFundExcluded
-                  ? '⏸ Paused (Not Priority #1) · Tap to Include'
-                  : '✓ Included in Joint Account (£' + finances.emergencyFundJointWeekly + '/wk)'}
-              </button>
-            </div>
-
-            {/* Weekly Contribution & Joint Breakdown when Included */}
-            {!finances.emergencyFundExcluded ? (
-              <div className="mt-3 space-y-2 p-3 bg-slate-950/80 rounded-xl border border-emerald-500/30">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="text-[10px] text-emerald-300 font-bold uppercase">
-                    Joint Weekly Allocation:
-                  </label>
-                  <div className="flex items-center gap-1">
-                    <span className="text-slate-500 text-xs">£</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="5"
-                      value={finances.emergencyFundJointWeekly}
-                      onChange={(e) =>
-                        updateJointEmergencyFundWeekly(Math.max(0, parseFloat(e.target.value) || 0))
-                      }
-                      className="w-16 bg-slate-900 border border-slate-700 rounded p-1 text-right text-white font-bold text-xs focus:border-emerald-400 focus:outline-none"
-                    />
-                    <span className="text-slate-500 text-[10px]">/wk</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end gap-1 text-[9px]">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateJointEmergencyFundWeekly(
-                        Math.max(0, finances.emergencyFundJointWeekly - 5)
-                      )
-                    }
-                    className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800"
-                  >
-                    -£5
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateJointEmergencyFundWeekly(finances.emergencyFundJointWeekly + 5)
-                    }
-                    className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800"
-                  >
-                    +£5
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateJointEmergencyFundWeekly(finances.emergencyFundJointWeekly + 10)
-                    }
-                    className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800"
-                  >
-                    +£10
-                  </button>
-                </div>
-
-                {/* Joint Contributor Share Breakdown */}
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800 text-[10px]">
-                  <div className="p-2 rounded bg-slate-900 border border-slate-800">
-                    <span className="text-slate-400 block text-[9px]">Your Joint Input:</span>
-                    <strong className="text-cyan-300 block text-xs">
-                      £{finances.emergencyFundUserWeekly.toFixed(2)}/wk
-                    </strong>
-                    <span className="text-[9px] text-slate-500">
-                      ({(finances.yourContributionRatio * 100).toFixed(0)}% joint share)
-                    </span>
-                  </div>
-                  <div className="p-2 rounded bg-slate-900 border border-slate-800">
-                    <span className="text-slate-400 block text-[9px]">Husband Joint Input:</span>
-                    <strong className="text-emerald-300 block text-xs">
-                      £{finances.emergencyFundHusbandWeekly.toFixed(2)}/wk
-                    </strong>
-                    <span className="text-[9px] text-slate-500">
-                      ({((1 - finances.yourContributionRatio) * 100).toFixed(0)}% joint share)
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex justify-between items-center text-[10px] text-slate-400 pt-1">
-                  <span>Target Velocity:</span>
-                  <span className="text-emerald-300 font-bold">
-                    ~
-                    {Math.ceil(
-                      Math.max(
-                        0,
-                        (state.emergencyFundTarget || 3000) - (state.emergencyFund || 0)
-                      ) / Math.max(1, finances.emergencyFundJointWeekly)
-                    )}{' '}
-                    weeks to complete shield
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-3 p-3 bg-slate-950/60 rounded-xl border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
-                <span className="text-amber-300 font-bold block mb-1">
-                  ⏸ Paused — Zero Joint Deductions
-                </span>
-                Emergency fund contributions are currently excluded so 100% of your joint surplus accelerates the £25,000 Rushden house deposit.
-              </div>
-            )}
-          </div>
-
-          <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                bankJointEmergencyFundWeekly();
-                toast.success(
-                  'Banked Weekly Joint Emergency Fund! ✓',
-                  `Logged +£${finances.emergencyFundJointWeekly} to Emergency Fund (You: £${finances.emergencyFundUserWeekly.toFixed(2)} | Husband: £${finances.emergencyFundHusbandWeekly.toFixed(2)}).`
-                );
-              }}
-              className="w-full py-2 px-3 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Bank Week's Joint Allocation (+£{finances.emergencyFundJointWeekly.toFixed(0)})</span>
-            </button>
-          </div>
+      {/* Single-home note for Emergency Shield, Furniture Vault & Car Vault */}
+      <div className="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+        <span className="text-slate-400">
+          Emergency Shield (£{(state.emergencyFund || 0).toLocaleString()}/£3k), Furniture (£{(state.furnitureStash || 0).toLocaleString()}/£3k), and Car Vault (£{finances.carVaultBalance.toLocaleString()}/£{finances.carVaultTarget.toLocaleString()}) live in their dedicated tabs.
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('property')}
+            className="text-purple-300 hover:text-purple-200 underline cursor-pointer"
+          >
+            House & ISA →
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('driving')}
+            className="text-cyan-300 hover:text-cyan-200 underline cursor-pointer"
+          >
+            Car & DVSA →
+          </button>
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* 2. PERSONAL ACCOUNT POTS: £3,000 FURNITURE VAULT & £3,000 CAR VAULT       */}
-      {/* (100% PERSONAL MONEY — INDEPENDENT OF JOINT ACCOUNT)                      */}
-      {/* ========================================================================= */}
-      <div
-        id="finance-personal-vaults-allocations"
-        className="p-5 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-amber-500/30 rounded-2xl flex flex-col gap-4 font-mono text-xs shadow-xl"
-      >
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-amber-500/20 to-purple-500/20 border border-amber-500/40 text-amber-300">
-              <Wallet className="w-5 h-5 text-amber-400" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold text-white text-sm uppercase tracking-wide">
-                  Personal Account Pots: £3,000 Furniture Vault & £3,000 Car Vault
-                </span>
-                <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 uppercase">
-                  100% PERSONAL FUNDED (0% FROM JOINT)
-                </span>
-                {finances.totalActivePersonalVaultsWeekly > 0 ? (
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
-                    £{finances.totalActivePersonalVaultsWeekly.toFixed(2)}/wk ACTIVE PERSONAL ALLOCATION
-                  </span>
-                ) : (
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
-                    PAUSED FROM PERSONAL OUTGOINGS
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-slate-300 mt-1 leading-relaxed">
-                Both pots come <strong className="text-white">strictly out of your Personal Account money</strong> (never from the Joint Account). Each is a dedicated pot with a <strong className="text-amber-300">£3,000 target</strong> that you can choose to include in or exclude from your personal bills & outgoings as and when needed.
-              </p>
-            </div>
-          </div>
-
-          <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-right shrink-0">
-            <span className="text-[10px] text-slate-400 block uppercase">Active Personal Outgoings</span>
-            <span className="text-base font-black text-amber-300">
-              £{finances.totalActivePersonalVaultsWeekly.toFixed(2)}/wk
-            </span>
-            <span className="text-[10px] text-slate-500 block">
-              (£{finances.totalActivePersonalVaultsMonthly.toFixed(0)}/mo)
-            </span>
-          </div>
-        </div>
-
-        {/* 2 Interactive Side-by-Side Cards: Furniture Vault (£3k) & Car Vault (£3k) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Card A: £3,000 Furniture Vault (Personal Pot) */}
-          <div
-            className={`p-4 rounded-xl border flex flex-col justify-between space-y-3.5 transition-all ${
-              finances.furnitureVaultExcluded
-                ? 'bg-slate-950/70 border-slate-800 text-slate-400'
-                : 'bg-amber-950/20 border-amber-500/40 text-slate-200 shadow-[0_0_15px_rgba(245,158,11,0.1)]'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2">
-                  <Home className="w-4 h-4 text-amber-400" />
-                  <strong className="text-white text-xs uppercase">
-                    1. £3,000 Furniture Vault (Personal Pot)
-                  </strong>
-                </div>
-                <span
-                  className={`text-[9px] font-bold px-2 py-0.5 rounded border uppercase ${
-                    finances.furnitureVaultExcluded
-                      ? 'bg-slate-900 text-slate-400 border-slate-700'
-                      : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                  }`}
-                >
-                  {finances.furnitureVaultExcluded ? 'PAUSED / EXCLUDED' : 'ACTIVE IN PERSONAL'}
-                </span>
-              </div>
-
-              {/* Progress Bar & Balances */}
-              <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 space-y-1.5">
-                <div className="flex justify-between items-center text-[11px]">
-                  <span className="text-slate-400">Furniture Stash:</span>
-                  <span className="text-amber-300 font-bold">
-                    £{(state.furnitureStash || 0).toLocaleString()} / £{(state.furnitureTarget || 3000).toLocaleString()}{' '}
-                    ({property.furniturePct.toFixed(1)}%)
-                  </span>
-                </div>
-                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div
-                    className="bg-amber-400 h-full rounded-full transition-all duration-300"
-                    style={{ width: `${property.furniturePct}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-end gap-1 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => adjustFurnitureStashDelta(-50)}
-                    className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-800 text-[9px]"
-                  >
-                    -£50
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => adjustFurnitureStashDelta(50)}
-                    className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-amber-400 border border-slate-800 text-[9px] font-bold"
-                  >
-                    +£50
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => adjustFurnitureStashDelta(100)}
-                    className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-800 text-[9px] font-bold"
-                  >
-                    +£100
-                  </button>
-                </div>
-              </div>
-
-              {/* Toggle: Include in Personal Outgoings vs Exclude */}
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <span className="text-[10px] text-slate-400 uppercase">Personal Pot Status:</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = !finances.furnitureVaultExcluded;
-                    togglePersonalFurnitureVault(next);
-                    if (next) {
-                      toast.info(
-                        'Furniture Vault Paused from Personal Outgoings',
-                        'Excluded from personal spending. Zero impact on Joint Account.'
-                      );
-                    } else {
-                      toast.success(
-                        'Furniture Vault Included in Personal Outgoings',
-                        `Allocating £${finances.furnitureVaultPersonalWeekly}/wk from personal account towards the £3k target.`
-                      );
-                    }
-                  }}
-                  className={`px-3 py-1.5 rounded-lg font-bold text-[10px] uppercase transition-all cursor-pointer border ${
-                    finances.furnitureVaultExcluded
-                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30'
-                      : 'bg-amber-400 text-slate-950 border-amber-300 hover:bg-amber-300 font-black'
-                  }`}
-                >
-                  {finances.furnitureVaultExcluded
-                    ? '⏸ Paused · Tap to Include in Weekly Pots'
-                    : '✓ Included in Weekly Pots (£' + finances.furnitureVaultPersonalWeekly + '/wk)'}
-                </button>
-              </div>
-
-              {/* Weekly Contribution when Included */}
-              {!finances.furnitureVaultExcluded ? (
-                <div className="mt-3 space-y-2 p-3 bg-slate-950/80 rounded-xl border border-amber-500/30">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-[10px] text-amber-300 font-bold uppercase">
-                      Personal Weekly Contribution:
-                    </label>
-                    <div className="flex items-center gap-1">
-                      <span className="text-slate-500 text-xs">£</span>
-                      <input
-                        type="number"
-                        min="0"
-                        step="5"
-                        value={finances.furnitureVaultPersonalWeekly}
-                        onChange={(e) =>
-                          updatePersonalFurnitureVaultWeekly(Math.max(0, parseFloat(e.target.value) || 0))
-                        }
-                        className="w-16 bg-slate-900 border border-slate-700 rounded p-1 text-right text-white font-bold text-xs focus:border-amber-400 focus:outline-none"
-                      />
-                      <span className="text-slate-500 text-[10px]">/wk</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-1 text-[9px]">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updatePersonalFurnitureVaultWeekly(
-                          Math.max(0, finances.furnitureVaultPersonalWeekly - 5)
-                        )
-                      }
-                      className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800"
-                    >
-                      -£5
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updatePersonalFurnitureVaultWeekly(finances.furnitureVaultPersonalWeekly + 5)
-                      }
-                      className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800"
-                    >
-                      +£5
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updatePersonalFurnitureVaultWeekly(finances.furnitureVaultPersonalWeekly + 10)
-                      }
-                      className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800"
-                    >
-                      +£10
-                    </button>
-                  </div>
-
-                  <div className="flex justify-between items-center text-[10px] text-slate-400 pt-1 border-t border-slate-800">
-                    <span>Target Velocity:</span>
-                    <span className="text-amber-300 font-bold">
-                      ~
-                      {Math.ceil(
-                        Math.max(
-                          0,
-                          (state.furnitureTarget || 3000) - (state.furnitureStash || 0)
-                        ) / Math.max(1, finances.furnitureVaultPersonalWeekly)
-                      )}{' '}
-                      weeks to complete £3,000 stash
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-3 p-3 bg-slate-950/60 rounded-xl border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
-                  <span className="text-amber-300 font-bold block mb-1">
-                    ⏸ Paused — £0/wk Personal Deduction
-                  </span>
-                  Furniture vault is excluded from your personal outgoings. Zero impact on Joint Surplus or bills.
-                </div>
-              )}
-            </div>
-
-            <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  bankPersonalFurnitureVaultWeekly();
-                  toast.success(
-                    'Banked Personal Furniture Vault! ✓',
-                    `Logged +£${finances.furnitureVaultPersonalWeekly} from Personal Account into Furniture Stash.`
-                  );
-                }}
-                className="w-full py-2 px-3 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <Plus className="w-3.5 h-3.5 text-amber-400" />
-                <span>Bank Week's Personal Allocation (+£{finances.furnitureVaultPersonalWeekly.toFixed(0)})</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Card B: £3,000 Car Vault (Personal Pot) */}
-          <div
-            className={`p-4 rounded-xl border flex flex-col justify-between space-y-3.5 transition-all ${
-              finances.carVaultExcluded
-                ? 'bg-slate-950/70 border-slate-800 text-slate-400'
-                : 'bg-cyan-950/20 border-cyan-500/40 text-slate-200 shadow-[0_0_15px_rgba(6,182,212,0.1)]'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2">
-                  <Car className="w-4 h-4 text-cyan-400" />
-                  <strong className="text-white text-xs uppercase">
-                    2. £3,000 Car Vault (Personal Pot)
-                  </strong>
-                </div>
-                <span
-                  className={`text-[9px] font-bold px-2 py-0.5 rounded border uppercase ${
-                    finances.carVaultExcluded
-                      ? 'bg-slate-900 text-slate-400 border-slate-700'
-                      : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
-                  }`}
-                >
-                  {finances.carVaultExcluded ? 'PAUSED / EXCLUDED' : 'ACTIVE IN PERSONAL'}
-                </span>
-              </div>
-
-              {/* Progress Bar & Balances */}
-              <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 space-y-1.5">
-                <div className="flex justify-between items-center text-[11px]">
-                  <span className="text-slate-400">Car Vault Balance:</span>
-                  <span className="text-cyan-300 font-bold">
-                    £{finances.carVaultBalance.toLocaleString()} / £{finances.carVaultTarget.toLocaleString()}{' '}
-                    ({finances.carVaultPct.toFixed(1)}%)
-                  </span>
-                </div>
-                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div
-                    className="bg-cyan-400 h-full rounded-full transition-all duration-300"
-                    style={{ width: `${finances.carVaultPct}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-end gap-1 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => adjustCarVaultDelta(-50)}
-                    className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-800 text-[9px]"
-                  >
-                    -£50
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => adjustCarVaultDelta(50)}
-                    className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-cyan-400 border border-slate-800 text-[9px] font-bold"
-                  >
-                    +£50
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => adjustCarVaultDelta(100)}
-                    className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-800 text-[9px] font-bold"
-                  >
-                    +£100
-                  </button>
-                </div>
-              </div>
-
-              {/* Toggle: Include in Personal Outgoings vs Exclude */}
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <span className="text-[10px] text-slate-400 uppercase">Personal Pot Status:</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = !finances.carVaultExcluded;
-                    togglePersonalCarVault(next);
-                    if (next) {
-                      toast.info(
-                        'Car Vault Paused from Personal Outgoings',
-                        'Excluded from personal spending. Zero impact on Joint Account.'
-                      );
-                    } else {
-                      toast.success(
-                        'Car Vault Included in Personal Outgoings',
-                        `Allocating £${finances.carVaultPersonalWeekly}/wk from personal account towards the £3k target.`
-                      );
-                    }
-                  }}
-                  className={`px-3 py-1.5 rounded-lg font-bold text-[10px] uppercase transition-all cursor-pointer border ${
-                    finances.carVaultExcluded
-                      ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40 hover:bg-cyan-500/30'
-                      : 'bg-cyan-400 text-slate-950 border-cyan-300 hover:bg-cyan-300 font-black'
-                  }`}
-                >
-                  {finances.carVaultExcluded
-                    ? '⏸ Paused · Tap to Include in Weekly Pots'
-                    : '✓ Included in Weekly Pots (£' + finances.carVaultPersonalWeekly + '/wk)'}
-                </button>
-              </div>
-
-              {/* Weekly Contribution when Included */}
-              {!finances.carVaultExcluded ? (
-                <div className="mt-3 space-y-2 p-3 bg-slate-950/80 rounded-xl border border-cyan-500/30">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-[10px] text-cyan-300 font-bold uppercase">
-                      Personal Weekly Contribution:
-                    </label>
-                    <div className="flex items-center gap-1">
-                      <span className="text-slate-500 text-xs">£</span>
-                      <input
-                        type="number"
-                        min="0"
-                        step="5"
-                        value={finances.carVaultPersonalWeekly}
-                        onChange={(e) =>
-                          updatePersonalCarVaultWeekly(Math.max(0, parseFloat(e.target.value) || 0))
-                        }
-                        className="w-16 bg-slate-900 border border-slate-700 rounded p-1 text-right text-white font-bold text-xs focus:border-cyan-400 focus:outline-none"
-                      />
-                      <span className="text-slate-500 text-[10px]">/wk</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-1 text-[9px]">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updatePersonalCarVaultWeekly(
-                          Math.max(0, finances.carVaultPersonalWeekly - 5)
-                        )
-                      }
-                      className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800"
-                    >
-                      -£5
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updatePersonalCarVaultWeekly(finances.carVaultPersonalWeekly + 5)
-                      }
-                      className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800"
-                    >
-                      +£5
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updatePersonalCarVaultWeekly(finances.carVaultPersonalWeekly + 10)
-                      }
-                      className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800"
-                    >
-                      +£10
-                    </button>
-                  </div>
-
-                  <div className="flex justify-between items-center text-[10px] text-slate-400 pt-1 border-t border-slate-800">
-                    <span>Target Velocity:</span>
-                    <span className="text-cyan-300 font-bold">
-                      ~
-                      {Math.ceil(
-                        Math.max(
-                          0,
-                          finances.carVaultTarget - finances.carVaultBalance
-                        ) / Math.max(1, finances.carVaultPersonalWeekly)
-                      )}{' '}
-                      weeks to complete £3,000 target
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-3 p-3 bg-slate-950/60 rounded-xl border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
-                  <span className="text-cyan-300 font-bold block mb-1">
-                    ⏸ Paused — £0/wk Personal Deduction
-                  </span>
-                  Car vault is excluded from your personal outgoings. Zero impact on Joint Surplus or bills.
-                </div>
-              )}
-            </div>
-
-            <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  bankPersonalCarVaultWeekly();
-                  toast.success(
-                    'Banked Personal Car Vault! ✓',
-                    `Logged +£${finances.carVaultPersonalWeekly} from Personal Account into Car Vault.`
-                  );
-                }}
-                className="w-full py-2 px-3 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-[10px] font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <Plus className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Bank Week's Personal Allocation (+£{finances.carVaultPersonalWeekly.toFixed(0)})</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Priority Rule Callout */}
-        <div className="p-3 bg-slate-950/90 rounded-xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[10px] text-slate-400">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-            <span>
-              <strong className="text-white">Strict Funding Separation Rule:</strong> Emergency Shield is Joint (You + Husband). Furniture Vault & Car Vault are 100% Personal (funded by you). Pausing either personal pot frees cash in your personal account with zero conflict on joint bills or the house deposit.
-            </span>
-          </div>
-          <span className="text-cyan-300 font-bold whitespace-nowrap">
-            Personal Outgoings: £{finances.totalActivePersonalVaultsWeekly.toFixed(2)}/wk
-          </span>
-        </div>
-      </div>
       <div id="finance-pension-forecast">
         <PensionForecastCard hook={hook} />
       </div>
 
-      {/* MONTHLY PENSION STATEMENT LOGGING & CHECK-IN HISTORY */}
-      <div className="hud-panel rounded-2xl p-5 border-t-4 border-t-blue-500 space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-blue-400" />
+      {/* Collapsible MONTHLY PENSION STATEMENT LOGGING & CHECK-IN HISTORY (collapsed by default) */}
+      <div className="hud-panel rounded-2xl border-t-4 border-t-blue-500 overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowPensionLog((prev) => !prev)}
+          className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Calendar className="w-4 h-4 text-blue-400 shrink-0" />
+            <div className="min-w-0">
               <h3 className="font-bold text-white text-sm uppercase tracking-wider font-mono">
-                Monthly Pension Statement Check-in Log
+                Monthly Pension Statement Log
               </h3>
+              <p className="text-[11px] text-slate-400 font-mono truncate">
+                {pension.history?.length || 0} statement entries · Log S&S ISA & Workplace Pension balances
+              </p>
             </div>
-            <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-              Log monthly balance statements from your S&S ISA and Workplace Pension provider.
-            </p>
           </div>
+          {showPensionLog ? (
+            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+          )}
+        </button>
 
-          <button
-            onClick={() => setIsUpdatePensionOpen(!isUpdatePensionOpen)}
-            className="px-3.5 py-2 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/50 text-blue-300 font-mono text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all shadow-sm"
-          >
-            <Plus className="w-3.5 h-3.5 text-blue-400" />
-            <span>{isUpdatePensionOpen ? 'Close Update' : 'Log Monthly Pension Update'}</span>
-          </button>
-        </div>
-
-        {isUpdatePensionOpen && (
-          <form
-            onSubmit={handlePensionSubmit}
-            className="p-4 bg-slate-900 rounded-xl border border-blue-500/40 space-y-4 animate-fade-in font-mono text-xs"
-          >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-              <span className="font-bold text-white text-xs uppercase flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-blue-400" />
-                Log Monthly Pension Statement Balances
-              </span>
-              <span className="text-[10px] text-slate-400">Monthly Update Mode</span>
+        {showPensionLog && (
+          <div className="px-4 sm:px-5 pb-5 pt-3 border-t border-slate-800 space-y-4">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsUpdatePensionOpen(!isUpdatePensionOpen)}
+                className="px-3.5 py-2 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/50 text-blue-300 font-mono text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                <span>{isUpdatePensionOpen ? 'Close Update' : 'Log Monthly Pension Update'}</span>
+              </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-slate-400 block mb-1">
-                  Stocks & Shares ISA Latest Balance (£)
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={newIsaBalance}
-                  onChange={(e) => setNewIsaBalance(parseFloat(e.target.value) || 0)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white font-bold focus:border-blue-400 focus:outline-none"
-                  required
-                />
-              </div>
+            {isUpdatePensionOpen && (
+              <form
+                onSubmit={handlePensionSubmit}
+                className="p-4 bg-slate-900 rounded-xl border border-blue-500/40 space-y-4 animate-fade-in font-mono text-xs"
+              >
+                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                  <span className="font-bold text-white text-xs uppercase flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                    Log Monthly Pension Statement Balances
+                  </span>
+                  <span className="text-[10px] text-slate-400">Monthly Update Mode</span>
+                </div>
 
-              <div>
-                <label className="text-slate-400 block mb-1">
-                  Workplace Pension Latest Balance (£)
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={newPensionBalance}
-                  onChange={(e) => setNewPensionBalance(parseFloat(e.target.value) || 0)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white font-bold focus:border-blue-400 focus:outline-none"
-                  required
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="text-slate-400 block mb-1">Monthly Notes (Optional)</label>
-                <input
-                  type="text"
-                  value={pensionNotes}
-                  onChange={(e) => setPensionNotes(e.target.value)}
-                  placeholder="e.g. October monthly check-in: ISA dividend reinvested, workplace contribution regular."
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:border-blue-400 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-2.5 bg-blue-500 hover:bg-blue-400 text-black font-bold font-mono text-xs rounded-xl transition-all uppercase tracking-wider shadow-[0_0_15px_rgba(59,130,246,0.3)]"
-            >
-              SAVE MONTHLY PENSION UPDATE
-            </button>
-          </form>
-        )}
-
-        <div className="space-y-2 pt-2 border-t border-slate-800 font-mono text-xs">
-          <span className="text-[10px] text-slate-400 uppercase tracking-widest block">
-            Monthly Check-in Log History
-          </span>
-          <div className="space-y-2 max-h-36 overflow-y-auto custom-scrollbar pr-1">
-            {pension.history && pension.history.length > 0 ? (
-              pension.history.map((entry) => (
-                <div
-                  key={entry.id}
-                  className="p-2.5 bg-slate-950 rounded-lg border border-slate-800 flex items-center justify-between text-xs"
-                >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <span className="text-white font-bold block">{entry.date}</span>
-                    <span className="text-[10px] text-slate-500">{entry.notes || 'Monthly log'}</span>
+                    <label className="text-slate-400 block mb-1">
+                      Stocks & Shares ISA Latest Balance (£)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={newIsaBalance}
+                      onChange={(e) => setNewIsaBalance(parseFloat(e.target.value) || 0)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white font-bold focus:border-blue-400 focus:outline-none"
+                      required
+                    />
                   </div>
-                  <div className="text-right">
-                    <span className="text-blue-300 font-bold block">
-                      £{entry.totalCombined.toLocaleString()}
-                    </span>
-                    <span className="text-[10px] text-slate-400">
-                      ISA: £{entry.stocksIsaBalance} • Work: £{entry.workplacePensionBalance}
-                    </span>
+
+                  <div>
+                    <label className="text-slate-400 block mb-1">
+                      Workplace Pension Latest Balance (£)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={newPensionBalance}
+                      onChange={(e) => setNewPensionBalance(parseFloat(e.target.value) || 0)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white font-bold focus:border-blue-400 focus:outline-none"
+                      required
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="text-slate-400 block mb-1">Monthly Notes (Optional)</label>
+                    <input
+                      type="text"
+                      value={pensionNotes}
+                      onChange={(e) => setPensionNotes(e.target.value)}
+                      placeholder="e.g. Monthly statement check-in notes."
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:border-blue-400 focus:outline-none"
+                    />
                   </div>
                 </div>
-              ))
-            ) : (
-              <div className="p-3 text-slate-500 text-center text-xs">No monthly updates logged yet.</div>
+
+                <button
+                  type="submit"
+                  className="w-full py-2.5 bg-blue-500 hover:bg-blue-400 text-black font-bold font-mono text-xs rounded-xl transition-all uppercase tracking-wider cursor-pointer"
+                >
+                  SAVE MONTHLY PENSION UPDATE
+                </button>
+              </form>
             )}
+
+            <div className="space-y-2 pt-2 border-t border-slate-800 font-mono text-xs">
+              <span className="text-[10px] text-slate-400 uppercase tracking-widest block">
+                Monthly Check-in Log History
+              </span>
+              <div className="space-y-2 max-h-40 overflow-y-auto custom-scrollbar pr-1">
+                {pension.history && pension.history.length > 0 ? (
+                  pension.history.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="p-2.5 bg-slate-950 rounded-lg border border-slate-800 flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <span className="text-white font-bold block">{entry.date}</span>
+                        <span className="text-[10px] text-slate-500">{entry.notes || 'Monthly log'}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-blue-300 font-bold block">
+                          £{entry.totalCombined.toLocaleString()}
+                        </span>
+                        <span className="text-[10px] text-slate-400">
+                          ISA: £{entry.stocksIsaBalance} • Work: £{entry.workplacePensionBalance}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="p-3 text-slate-500 text-center text-xs">No monthly updates logged yet.</div>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Bottom Section: Personal Bills/Debt & Proportional Split */}
@@ -2972,58 +2015,49 @@ export const FinanceTab: React.FC<Props> = ({ hook }) => {
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* DEBTS, LOANS & CREDIT CARD REALLOCATION ENGINE (WATERFALL PROTOCOL) */}
-      {/* ========================================================================= */}
+      {/* Collapsible Debt Clearance Rules (collapsed by default) */}
       <div
         id="finance-debt-reallocation-waterfall"
-        className={`hud-panel rounded-2xl p-5 sm:p-6 border-t-4 space-y-5 transition-all ${
+        className={`hud-panel rounded-2xl border-t-4 overflow-hidden transition-all ${
           debtReallocation.isHouseAndCarSecured
-            ? 'border-t-emerald-500 bg-gradient-to-br from-emerald-950/20 via-slate-950 to-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.1)]'
-            : 'border-t-purple-500 bg-gradient-to-br from-purple-950/20 via-slate-950 to-slate-950 shadow-[0_0_20px_rgba(168,85,247,0.1)]'
+            ? 'border-t-emerald-500'
+            : 'border-t-purple-500'
         }`}
       >
-        {/* Dynamic Mode Header */}
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2 font-mono">
-              <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded border ${
-                debtReallocation.isHouseAndCarSecured
-                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50'
-                  : 'bg-purple-500/20 text-purple-300 border-purple-400/50'
-              }`}>
+        <button
+          type="button"
+          onClick={() => setShowDebtRules((prev) => !prev)}
+          className="w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <RefreshCw className="w-4 h-4 text-cyan-400 shrink-0" />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-bold text-white text-sm uppercase font-mono tracking-tight">
+                  Debt Clearance Rules & Reallocation
+                </h3>
+                <span className="text-[10px] font-mono text-emerald-300">
+                  {debtReallocation.freedDebtsWeekly > 0
+                    ? `+£${debtReallocation.freedDebtsWeekly.toFixed(2)}/wk freed`
+                    : `£${debtReallocation.activeDebtsMonthly.toFixed(0)}/mo active`}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 font-mono truncate">
                 {debtReallocation.isHouseAndCarSecured
-                  ? 'PHASE 2: HOUSE & CAR SECURED // DISCRETIONARY WATERFALL'
-                  : 'PHASE 1: HOUSE UNSECURED // 100% HOUSE SAVINGS MAXIMISER'}
-              </span>
-              <span className="text-[10px] text-slate-400">
-                · Debt Burndown ➔ Automatic Fund Reallocation
-              </span>
-            </div>
-            <h3 className="font-bold text-white text-base uppercase font-mono tracking-tight flex items-center gap-2">
-              <RefreshCw className="w-4 h-4 text-cyan-400" />
-              Automated Debt Clearance & Capital Reallocation Protocol
-            </h3>
-            <p className="text-slate-300 text-xs font-mono leading-relaxed">
-              {debtReallocation.isHouseAndCarSecured
-                ? 'House and car are secured! All freed debt cashflow is now automatically focused on expanding discretionary pots (Holiday Fund, Date Nights Pot & Entertainment) whilst strictly maintaining a minimum of £100/week towards stocks & shares ISA for pension.'
-                : 'Whilst house is not secured, any debt paid off (Loan £282/mo, Monzo Flex £200/mo, 0% Credit Card) automatically drops personal bills and routes 100% of freed cashflow directly into joint surplus to maximise your £25,000 house deposit.'}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 font-mono text-xs shrink-0">
-            <div className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-right">
-              <span className="text-[9px] text-slate-400 uppercase block">Freed Debt Flow</span>
-              <span className={`font-black text-sm block ${debtReallocation.freedDebtsWeekly > 0 ? 'text-emerald-300' : 'text-slate-400'}`}>
-                {debtReallocation.freedDebtsWeekly > 0 ? `+£${debtReallocation.freedDebtsWeekly.toFixed(2)}/wk` : '£0.00/wk'}
-              </span>
-              <span className="text-[9px] text-slate-500">
-                {debtReallocation.freedDebtsWeekly > 0 ? `(+£${debtReallocation.freedDebtsMonthly}/mo)` : 'None cleared yet'}
-              </span>
+                  ? 'Phase 2: Freed debt boosts discretionary pots & locks £100/wk ISA'
+                  : 'Phase 1: Cleared debts route 100% into £25k House Deposit surplus'}
+              </p>
             </div>
           </div>
-        </div>
+          {showDebtRules ? (
+            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+          )}
+        </button>
 
+        {showDebtRules && (
+        <div className="px-4 sm:px-6 pb-6 pt-4 border-t border-slate-800 space-y-5">
         {/* Phase Summary KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
           <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
@@ -3369,6 +2403,8 @@ export const FinanceTab: React.FC<Props> = ({ hook }) => {
               </div>
             </div>
           </div>
+        )}
+        </div>
         )}
       </div>
     </div>

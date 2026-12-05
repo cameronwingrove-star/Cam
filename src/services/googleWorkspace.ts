@@ -419,7 +419,7 @@ export async function exportLogsToGoogleSheets(
     ['Stocks & Shares ISA (£)', state.pension?.stocksIsaBalance || 0, `£${state.pension?.stocksIsaWeekly || 25}/wk`],
     ['Workplace Pension (£)', state.pension?.workplacePensionBalance || 0, `£${state.pension?.workplacePensionWeekly || 82}/wk`],
     ['DVSA Practical Driving Hours', state.driving.hoursLogged, state.driving.practicalPassed ? 'PASSED' : '30 Hrs Target'],
-    ['1p & 4p Car Vault Day', state.vaultDay, '365 Days (£3,339.75)'],
+    ['Car Vault Day', state.vaultDay, `365 Days (£${(state.carVaultTarget || 3000).toLocaleString()})`],
     ['Hydration Glasses (250ml)', state.waterGlasses, `${(state.waterGlasses * 0.25).toFixed(2)}L`],
     ['VILPA Warehouse Stair Flights', state.vilpaCount, '12+ Daily Target'],
   ];

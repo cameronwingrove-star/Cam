@@ -179,18 +179,18 @@ export const MotionSensorHub: React.FC<Props> = ({ hook }) => {
         <Activity className="w-32 h-32 text-emerald-400" />
       </div>
 
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className={`p-2 rounded-lg ${isActive ? 'bg-emerald-500/20 text-emerald-400 animate-pulse' : 'bg-slate-800 text-slate-500'}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className={`p-2 rounded-lg shrink-0 ${isActive ? 'bg-emerald-500/20 text-emerald-400 animate-pulse' : 'bg-slate-800 text-slate-500'}`}>
             <Footprints className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="font-bold text-white text-sm uppercase tracking-wider font-mono">Precision Gait Telemetry</h3>
             <p className="text-[10px] text-slate-400 font-mono">Real-time motion analysis and activity classification.</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => {
               mobileAudio.click();
